@@ -1,7 +1,8 @@
 // lib/screens/onboarding/onboarding_screen.dart
 //
-// The swipe slides shown before login (Welcome → Stay Active & Connected →
-// More Safety, More Possibilities).
+// The swipe slides shown before login (A Better Everyday Starts Here →
+// Stay Healthy. Stay Active. → More Life. More Possibilities.).
+// Nov 2026: redesigned with real photos and feature chips.
 //
 // Oct 2026: restyled to match the rest of the app — the same yellow-to-
 // off-white background, fonts and colours as every other screen — and made
@@ -47,7 +48,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final last = _page == _pageCount - 1;
     return Scaffold(
       backgroundColor: C.bg,
       body: Container(
@@ -70,18 +70,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
                   ),
-                  AnimatedOpacity(
-                    opacity: last ? 0 : 1,
-                    duration: const Duration(milliseconds: 200),
-                    child: TextButton(
-                      onPressed: last ? null : _skip,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(72, 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                      ),
-                      child: Text('Skip',
-                          style: poppins(16, w: FontWeight.w700, c: C.ink)),
+                  TextButton(
+                    onPressed: _skip,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(72, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
+                    child: Text('Skip',
+                        style: poppins(16, w: FontWeight.w800, c: C.ink)),
                   ),
                 ]),
               ),
@@ -91,8 +87,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   onPageChanged: (v) => setState(() => _page = v),
                   children: const [
                     _WelcomePage(),
-                    _ConnectedPage(),
-                    _SafetyPage(),
+                    _HealthyPage(),
+                    _PossibilitiesPage(),
                   ],
                 ),
               ),
@@ -109,300 +105,328 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
+
 // ─────────────────────────────────────────────────────────────────────────
-//  Page 1 — Welcome
+//  Shared pieces
+// ─────────────────────────────────────────────────────────────────────────
+class _Chip {
+  const _Chip(this.icon, this.color, this.label, {this.badge});
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String? badge; // text shown inside the icon tile instead of the icon
+}
+
+/// A photo with soft rounded corners whose top edge melts into the page.
+class _Photo extends StatelessWidget {
+  const _Photo(this.asset, {required this.height, this.align = Alignment.center});
+  final String asset;
+  final double height;
+  final Alignment align;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        width: double.infinity,
+        child: ShaderMask(
+          shaderCallback: (r) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Colors.black, Colors.black],
+            stops: [0, .22, 1],
+          ).createShader(r),
+          blendMode: BlendMode.dstIn,
+          child: Image.asset(asset,
+              fit: BoxFit.cover,
+              alignment: align,
+              errorBuilder: (_, __, ___) => const SizedBox()),
+        ),
+      );
+}
+
+class _ChipCard extends StatelessWidget {
+  const _ChipCard(this.chip, {required this.height});
+  final _Chip chip;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(.94),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: C.yellowBorder.withOpacity(.6)),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 4)),
+          ],
+        ),
+        child: Row(children: [
+          SizedBox(
+            width: 34,
+            child: chip.badge != null
+                ? Container(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color: chip.color.withOpacity(.14),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: chip.color, width: 1.6),
+                    ),
+                    child: Center(
+                      child: Text(chip.badge!,
+                          style: poppins(12, w: FontWeight.w900, c: chip.color)),
+                    ),
+                  )
+                : Icon(chip.icon, color: chip.color, size: 30),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(chip.label,
+                maxLines: 3,
+                style: poppins(13.5, w: FontWeight.w800, c: C.ink, h: 1.18)),
+          ),
+        ]),
+      );
+}
+
+/// Two-column grid of chip cards.
+class _ChipGrid extends StatelessWidget {
+  const _ChipGrid(this.chips, {required this.rowHeight});
+  final List<_Chip> chips;
+  final double rowHeight;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (var i = 0; i < chips.length; i += 2)
+          Padding(
+            padding: EdgeInsets.only(bottom: i >= chips.length - 2 ? 0 : 10),
+            child: Row(children: [
+              Expanded(child: _ChipCard(chips[i], height: rowHeight)),
+              const SizedBox(width: 10),
+              Expanded(child: _ChipCard(chips[i + 1], height: rowHeight)),
+            ]),
+          ),
+      ]);
+}
+
+/// The little yellow "spark" lines next to the headlines.
+class _Spark extends StatelessWidget {
+  const _Spark();
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+        angle: .35,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final w in const [26.0, 18.0, 26.0])
+            Container(
+              width: w,
+              height: 4,
+              margin: const EdgeInsets.symmetric(vertical: 2.5),
+              decoration: BoxDecoration(
+                  color: C.yellowDark, borderRadius: BorderRadius.circular(4)),
+            ),
+        ]),
+      );
+}
+
+TextStyle get _big =>
+    poppins(31, w: FontWeight.w900, c: C.ink, h: 1.12).copyWith(letterSpacing: -.6);
+
+// ─────────────────────────────────────────────────────────────────────────
+//  Page 1 — A Better Everyday Starts Here
 // ─────────────────────────────────────────────────────────────────────────
 class _WelcomePage extends StatelessWidget {
   const _WelcomePage();
 
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, box) {
-      final heroH = (box.maxHeight * .52).clamp(260.0, 420.0).toDouble();
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 10, 24, 12),
-        child: Column(
-          children: [
-            Text(
-              "Life Doesn't Retire.",
-              textAlign: TextAlign.center,
-              style: poppins(19, w: FontWeight.w700, c: C.yellowDeep, h: 1.2)
-                  .copyWith(fontStyle: FontStyle.italic),
-            ),
-            const SizedBox(height: 16),
-            // A tall "arch window" frame around the couple — soft, warm and
-            // clearly the focus of the screen.
-            Container(
-              height: heroH,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(heroH),
-                  topRight: Radius.circular(heroH),
-                  bottomLeft: const Radius.circular(32),
-                  bottomRight: const Radius.circular(32),
-                ),
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.white, Color(0xFFFFF1BE)],
-                ),
-                border: Border.all(color: Colors.white, width: 5),
-                boxShadow: const [
-                  BoxShadow(
-                      color: Color(0x26B58300),
-                      blurRadius: 28,
-                      offset: Offset(0, 12)),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Image.asset(
-                'assets/images/elderzha_couple.png',
-                fit: BoxFit.contain,
-                alignment: Alignment.bottomCenter,
-              ),
-            ),
-            const SizedBox(height: 22),
-            Text('Welcome to ElderZha!',
-                textAlign: TextAlign.center, style: _headline),
-            const SizedBox(height: 10),
-            Text(
-              'Your everyday companion for a happier, healthier and more connected life.',
-              textAlign: TextAlign.center,
-              style: _body,
-            ),
-          ],
-        ),
-      );
-    });
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-//  Page 2 — Stay Active, Stay Connected
-// ─────────────────────────────────────────────────────────────────────────
-class _ConnectedPage extends StatelessWidget {
-  const _ConnectedPage();
-
-  // (icon, colour, title, subtitle)
-  static const _items = [
-    (Icons.alarm_rounded, Color(0xFFF59E0B), 'Alarm', 'Meal & medicine, on time.'),
-    (Icons.calendar_month_rounded, Color(0xFF8B5CF6), 'Reminder', 'Never miss special days & appointments.'),
-    (Icons.track_changes_rounded, Color(0xFFEC4899), 'Daily Engagement', 'Move, think, play & enjoy.'),
-    (Icons.menu_book_rounded, Color(0xFFF97316), 'Daily Diary', 'Thoughts, feelings and memories.'),
-    (Icons.photo_camera_rounded, Color(0xFF3B82F6), 'Memories', 'Revisit moments that matter.'),
-    (Icons.directions_walk_rounded, Color(0xFF087A54), 'Walking & Steps', 'Stay active and healthy.'),
-    (Icons.park_rounded, Color(0xFF7C4DDB), 'Family Tree', 'Keep loved ones close.'),
-    (Icons.notifications_active_rounded, Color(0xFFE0435D), 'Notifications', 'Important updates in one place.'),
+  static const _pillars = [
+    (Icons.favorite_rounded, Color(0xFFF59E0B), 'Wellness'),
+    (Icons.shield_rounded, Color(0xFFF59E0B), 'Safety'),
+    (Icons.groups_rounded, Color(0xFFF59E0B), 'Connect'),
+    (Icons.eco_rounded, Color(0xFF65A30D), 'Everyday\nLiving'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    // Everything fits on one screen: the content is laid out at the page
-    // width and, if a small phone is short on height, scaled down to fit
-    // instead of scrolling.
     return LayoutBuilder(builder: (context, box) {
-      final w = box.maxWidth - 40;
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: w,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Stay Active,\nStay Connected', style: _headline),
-                const SizedBox(height: 8),
-                Text(
-                  'From daily reminders to fun activities, ElderZha keeps you engaged every day.',
-                  style: poppins(15, w: FontWeight.w500, c: C.txm, h: 1.4),
+      final photoH = (box.maxHeight - 250).clamp(170.0, 420.0).toDouble();
+      return SingleChildScrollView(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 2, 24, 0),
+            child: Column(children: [
+              Text("Life Doesn't Retire.",
+                  textAlign: TextAlign.center,
+                  style: poppins(17, w: FontWeight.w800, c: C.ink, h: 1.2)
+                      .copyWith(fontStyle: FontStyle.italic)),
+              Container(
+                width: 150,
+                height: 4,
+                margin: const EdgeInsets.only(top: 3, bottom: 12),
+                decoration: BoxDecoration(
+                    color: C.yellowDark, borderRadius: BorderRadius.circular(4)),
+              ),
+              Stack(clipBehavior: Clip.none, children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 30),
+                  child: Text('A Better\nEveryday\nStarts Here',
+                      textAlign: TextAlign.center,
+                      style: _big.copyWith(fontSize: 34)),
                 ),
-                const SizedBox(height: 14),
-                for (var i = 0; i < _items.length; i += 2)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: i == _items.length - 2 ? 0 : 10),
-                    child: IntrinsicHeight(
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(child: _FeatureCard(_items[i])),
-                            const SizedBox(width: 10),
-                            Expanded(child: _FeatureCard(_items[i + 1])),
-                          ]),
-                    ),
-                  ),
-              ],
-            ),
+                const Positioned(right: 0, top: 4, child: _Spark()),
+              ]),
+              const SizedBox(height: 10),
+              Text('A thoughtfully designed\neveryday companion\nfor people 50+.',
+                  textAlign: TextAlign.center,
+                  style: poppins(16, w: FontWeight.w600, c: C.ink, h: 1.35)),
+            ]),
           ),
-        ),
+          const SizedBox(height: 4),
+          Stack(alignment: Alignment.bottomCenter, children: [
+            _Photo('assets/images/intro_family.jpg',
+                height: photoH, align: Alignment.topCenter),
+            Container(
+              margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(.95),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [
+                  BoxShadow(
+                      color: Color(0x1F000000),
+                      blurRadius: 12,
+                      offset: Offset(0, 4)),
+                ],
+              ),
+              child: Row(children: [
+                for (final p in _pillars)
+                  Expanded(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(p.$1, color: p.$2, size: 24),
+                      const SizedBox(height: 3),
+                      Text(p.$3,
+                          textAlign: TextAlign.center,
+                          style: poppins(11, w: FontWeight.w700, c: C.ink, h: 1.1)),
+                    ]),
+                  ),
+              ]),
+            ),
+          ]),
+        ]),
       );
     });
   }
 }
 
-class _FeatureCard extends StatelessWidget {
-  const _FeatureCard(this.item);
-  final (IconData, Color, String, String) item;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-        decoration: _card(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: item.$2,
-                  borderRadius: BorderRadius.circular(13),
-                  boxShadow: [
-                    BoxShadow(
-                        color: item.$2.withOpacity(.35),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3)),
-                  ],
-                ),
-                child: Icon(item.$1, color: Colors.white, size: 22),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(item.$3,
-                    style: poppins(13.5, w: FontWeight.w800, c: C.ink, h: 1.15)),
-              ),
-            ]),
-            const SizedBox(height: 8),
-            Text(item.$4, style: poppins(12, c: C.txm, h: 1.3)),
-          ],
-        ),
-      );
-}
-
 // ─────────────────────────────────────────────────────────────────────────
-//  Page 3 — More Safety, More Possibilities
+//  Page 2 — Stay Healthy. Stay Active.
 // ─────────────────────────────────────────────────────────────────────────
-class _SafetyPage extends StatelessWidget {
-  const _SafetyPage();
+class _HealthyPage extends StatelessWidget {
+  const _HealthyPage();
+
+  static const _chips = [
+    _Chip(Icons.spa_rounded, Color(0xFFF59E0B), 'Yoga &\nPranayama'),
+    _Chip(Icons.self_improvement_rounded, Color(0xFFEA7A1A), 'Meditation\n& Mindfulness'),
+    _Chip(Icons.directions_run_rounded, Color(0xFFF59E0B), 'Fitness &\nStep Count'),
+    _Chip(Icons.calendar_month_rounded, Color(0xFFE0502D), '100-Day\nChallenge', badge: '100'),
+    _Chip(Icons.medication_rounded, Color(0xFFEA5B2D), 'Food &\nMedicine\nReminders'),
+    _Chip(Icons.edit_note_rounded, Color(0xFFE29A12), 'Daily\nDiary'),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(22, 14, 22, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('More Safety.\nMore Possibilities.', style: _headline),
-          const SizedBox(height: 10),
-          Text(
-            'Get peace of mind with Fall Detection and discover offers — both included with your sign up!',
-            style: _body,
+    return LayoutBuilder(builder: (context, box) {
+      final photoH = (box.maxHeight - 440).clamp(110.0, 260.0).toDouble();
+      return SingleChildScrollView(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 2, 24, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Stack(clipBehavior: Clip.none, children: [
+                Text('Stay Healthy.\nStay Active.', style: _big),
+                const Positioned(right: 10, top: 0, child: _Spark()),
+              ]),
+              const SizedBox(height: 8),
+              Text('Simple ways to care for your body, mind and daily routine.',
+                  style: poppins(15.5, w: FontWeight.w600, c: C.ink, h: 1.35)),
+            ]),
           ),
-          const SizedBox(height: 18),
-          const _PremiumCard(
-            Icons.health_and_safety_rounded,
-            Color(0xFF087A54),
-            'Fall Detection',
-            'Get help, when you need it most.',
+          const SizedBox(height: 4),
+          _Photo('assets/images/intro_yoga.jpg',
+              height: photoH, align: Alignment.topCenter),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _ChipGrid(_chips, rowHeight: 62),
           ),
-          const SizedBox(height: 12),
-          const _PremiumCard(
-            Icons.card_giftcard_rounded,
-            Color(0xFF7C4DDB),
-            'Offers',
-            'Find offers that make everyday life easier.',
-          ),
-          SizedBox(
-            height: 250,
-            child: Stack(alignment: Alignment.bottomCenter, children: [
-              Positioned(
-                right: 8,
-                top: 24,
-                child: Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: C.yellow,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                          color: C.yellowDark.withOpacity(.4),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6)),
-                    ],
-                  ),
-                  child: const Icon(Icons.local_offer_rounded,
-                      color: C.ink, size: 30),
-                ),
-              ),
-              Image.asset(
-                'assets/images/elderzha_man_phone.png',
-                fit: BoxFit.contain,
-                alignment: Alignment.bottomCenter,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+            child: Column(children: [
+              Text('Build healthier habits,\none day at a time.',
+                  textAlign: TextAlign.center,
+                  style: poppins(17, w: FontWeight.w800, c: C.ink, h: 1.25)
+                      .copyWith(fontStyle: FontStyle.italic)),
+              Container(
+                width: 140,
+                height: 4,
+                margin: const EdgeInsets.only(top: 4),
+                decoration: BoxDecoration(
+                    color: C.yellowDark, borderRadius: BorderRadius.circular(4)),
               ),
             ]),
           ),
-        ],
-      ),
-    );
+        ]),
+      );
+    });
   }
 }
 
-class _PremiumCard extends StatelessWidget {
-  const _PremiumCard(this.icon, this.color, this.title, this.description);
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String description;
+// ─────────────────────────────────────────────────────────────────────────
+//  Page 3 — More Life. More Possibilities.
+// ─────────────────────────────────────────────────────────────────────────
+class _PossibilitiesPage extends StatelessWidget {
+  const _PossibilitiesPage();
+
+  static const _chips = [
+    _Chip(Icons.health_and_safety_rounded, Color(0xFFD62F3A), 'Fall\nDetection\n& SOS'),
+    _Chip(Icons.event_available_rounded, Color(0xFFF59E0B), 'Special-Day\nReminders'),
+    _Chip(Icons.account_tree_rounded, Color(0xFFF59E0B), 'Family Tree\n& Memories'),
+    _Chip(Icons.mic_rounded, Color(0xFFEA7A1A), 'Live Story\nSharing'),
+    _Chip(Icons.forum_rounded, Color(0xFFF59E0B), 'Discussions\n& Polls'),
+    _Chip(Icons.local_offer_rounded, Color(0xFFE29A12), 'Useful\nUpdates &\nSenior Offers'),
+    _Chip(Icons.menu_book_rounded, Color(0xFFE0502D), 'Magazine\n& Learning'),
+    _Chip(Icons.task_alt_rounded, Color(0xFFEA7A1A), 'Activities,\nEvents &\nCommunity'),
+  ];
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: _card(),
-        child: Row(children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                    color: color.withOpacity(.35),
-                    blurRadius: 12,
-                    offset: const Offset(0, 5)),
-              ],
-            ),
-            child: Icon(icon, color: Colors.white, size: 30),
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final photoH = (box.maxHeight - 480).clamp(90.0, 240.0).toDouble();
+      return SingleChildScrollView(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 2, 24, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Stack(clipBehavior: Clip.none, children: [
+                Text('More Life.\nMore Possibilities.',
+                    style: _big.copyWith(fontSize: 29)),
+                const Positioned(right: 0, top: -4, child: _Spark()),
+              ]),
+              const SizedBox(height: 8),
+              Text('Stay safe, stay connected, and explore more every day.',
+                  style: poppins(15, w: FontWeight.w600, c: C.ink, h: 1.35)),
+            ]),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: poppins(17, w: FontWeight.w800, c: C.ink, h: 1.2)),
-                const SizedBox(height: 4),
-                Text(description, style: poppins(13.5, c: C.txm, h: 1.35)),
-              ],
-            ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _ChipGrid(_chips, rowHeight: 68),
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            decoration: BoxDecoration(
-              color: C.ink,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text('Premium',
-                style: poppins(11.5, w: FontWeight.w800, c: C.yellow, h: 1.1)),
-          ),
+          const SizedBox(height: 6),
+          _Photo('assets/images/intro_couple_phone.jpg',
+              height: photoH, align: Alignment.topCenter),
         ]),
       );
+    });
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -475,16 +499,3 @@ class _BottomBar extends StatelessWidget {
 }
 
 // ── shared styles ───────────────────────────────────────────────────────
-TextStyle get _headline =>
-    poppins(30, w: FontWeight.w800, c: C.ink, h: 1.15).copyWith(letterSpacing: -.5);
-
-TextStyle get _body => poppins(16.5, w: FontWeight.w500, c: C.txm, h: 1.5);
-
-BoxDecoration _card() => BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: C.yellowBorder.withOpacity(.7)),
-      boxShadow: const [
-        BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 6)),
-      ],
-    );
