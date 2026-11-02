@@ -8,6 +8,9 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -95,6 +98,11 @@ class AlarmActivity : Activity() {
         val accentA: Int,
         val accentB: Int,
         val emoji: String,
+        val friend: String,      // "Your Food Friend"
+        val headA: String,       // first headline line (white)
+        val headB: String,       // second headline line (yellow)
+        val body: String,        // big friendly question / message (may be empty)
+        val showTitle: Boolean,  // show the alarm's own title as the message
         val okLabel: String,
     )
 
@@ -102,56 +110,90 @@ class AlarmActivity : Activity() {
         val t = title.lowercase()
         return when {
             t.contains("food") || t.contains("breakfast") ||
-                t.contains("lunch") || t.contains("dinner") || t.contains("meal") -> Theme(
-                bgTop = 0xFF0B2A15.toInt(), bgBottom = 0xFF1B5E20.toInt(),
-                accentA = 0xFFFFCC01.toInt(), accentB = 0xFF4CAF50.toInt(),
-                emoji = "🍽️",
-                okLabel = when {
-                    t.contains("breakfast") -> "I've had my breakfast"
-                    t.contains("lunch") -> "I've had my lunch"
-                    t.contains("dinner") -> "I've had my dinner"
-                    else -> "I've had my meal"
-                },
-            )
+                t.contains("lunch") || t.contains("dinner") || t.contains("meal") -> {
+                val meal = when {
+                    t.contains("breakfast") -> "breakfast"
+                    t.contains("lunch") -> "lunch"
+                    t.contains("dinner") -> "dinner"
+                    else -> "meal"
+                }
+                Theme(
+                    bgTop = 0xFF0B2A15.toInt(), bgBottom = 0xFF1B5E20.toInt(),
+                    accentA = 0xFFFFCC01.toInt(), accentB = 0xFF4CAF50.toInt(),
+                    emoji = "🍽️",
+                    friend = "Your Food Friend",
+                    headA = "Your food friend",
+                    headB = "is here 😊",
+                    body = if (meal == "meal") "It's mealtime!\nHave you had your meal?"
+                           else "It's ${meal}time!\nHave you had your meal?",
+                    showTitle = false,
+                    okLabel = "😊  Yes, I've eaten",
+                )
+            }
             t.contains("birthday") -> Theme(
                 bgTop = 0xFF241300.toInt(), bgBottom = 0xFF4E2A00.toInt(),
                 accentA = 0xFFFFCC01.toInt(), accentB = 0xFFFF5722.toInt(),
-                emoji = "🎂", okLabel = "Got it, will wish them!",
+                emoji = "🎂",
+                friend = "Your Family Friend",
+                headA = "A special day",
+                headB = "is here 🎉",
+                body = "", showTitle = true,
+                okLabel = "Got it, will wish them!",
             )
             t.contains("anniversary") -> Theme(
                 bgTop = 0xFF241300.toInt(), bgBottom = 0xFF4E2A00.toInt(),
                 accentA = 0xFFFFCC01.toInt(), accentB = 0xFFE91E63.toInt(),
-                emoji = "💍", okLabel = "Got it, happy anniversary!",
+                emoji = "💍",
+                friend = "Your Family Friend",
+                headA = "A special day",
+                headB = "is here 💖",
+                body = "", showTitle = true,
+                okLabel = "Got it, happy anniversary!",
             )
             t.contains("medicine") || t.contains("medication") ||
                 t.contains("tablet") || t.contains("dose") ||
                 t.contains("pill") || t.contains("medical") -> Theme(
                 bgTop = 0xFF160A33.toInt(), bgBottom = 0xFF2D1B69.toInt(),
                 accentA = 0xFFFFCC01.toInt(), accentB = 0xFFFF9500.toInt(),
-                emoji = "💊", okLabel = "I've taken my medicine",
+                emoji = "💊",
+                friend = "Your Health Friend",
+                headA = "Your health friend",
+                headB = "is here 😊",
+                body = "It's medicine time!\nHave you taken your medicine?",
+                showTitle = false,
+                okLabel = "😊  Yes, I've taken it",
             )
-            // Genuine fallback for custom/general reminders — previously
-            // this silently defaulted to the medical theme and wording
-            // for ANY reminder that didn't match a food/birthday/
-            // anniversary keyword, even ones with nothing to do with
-            // medicine (e.g. "Water the plants", "Call the doctor").
+            // Custom/general reminders: show the reminder's own words.
             else -> Theme(
                 bgTop = 0xFF1A1726.toInt(), bgBottom = 0xFF2A2438.toInt(),
                 accentA = 0xFFFFCC01.toInt(), accentB = 0xFF9491A8.toInt(),
-                emoji = "⏰", okLabel = "Got it, thanks!",
+                emoji = "⏰",
+                friend = "Your Reminder Friend",
+                headA = "Your reminder",
+                headB = "is here 😊",
+                body = "", showTitle = true,
+                okLabel = "Got it, thanks!",
             )
         }
+    }
+
+    /** One yellow "spark" ray beside the icon. */
+    private fun ray(rot: Float): View = View(this).apply {
+        background = GradientDrawable().apply {
+            setColor(0xFFFFCC01.toInt())
+            cornerRadius = dp(3).toFloat()
+        }
+        rotation = rot
     }
 
     // ── Themed full-bleed layout ────────────────────────────────────────────
     private fun buildView(title: String, notes: String, imageUrl: String, soundUrl: String, notificationId: Int): ViewGroup {
         val theme = resolveTheme(title)
+        val match = ViewGroup.LayoutParams.MATCH_PARENT
+        val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
 
         val root = FrameLayout(this).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            )
+            layoutParams = ViewGroup.LayoutParams(match, match)
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(theme.bgTop, theme.bgBottom),
@@ -163,42 +205,70 @@ class AlarmActivity : Activity() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(28), dp(56), dp(28), dp(36))
+            setPadding(dp(24), dp(48), dp(24), dp(32))
         }
 
         // Date
         col.addView(TextView(this).apply {
-            text = SimpleDateFormat("EEEE, d MMMM", Locale.ENGLISH)
+            text = SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH)
                 .format(Date()).uppercase()
-            textSize = 11f
-            setTextColor(Color.argb(140, 255, 255, 255))
+            textSize = 15f
+            letterSpacing = 0.04f
+            setTextColor(Color.argb(170, 255, 255, 255))
             gravity = Gravity.CENTER
         })
 
         // Live time
         col.addView(TextView(this).apply {
             text = SimpleDateFormat("HH:mm", Locale.ENGLISH).format(Date())
-            textSize = 54f
+            textSize = 76f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = dp(4); bottomMargin = dp(18) })
+            includeFontPadding = false
+        }, LinearLayout.LayoutParams(match, wrap).apply {
+            topMargin = dp(4); bottomMargin = dp(18)
+        })
 
-        // Icon badge
-        col.addView(TextView(this).apply {
+        // Icon tile with spark rays either side
+        val iconBox = FrameLayout(this)
+        iconBox.addView(TextView(this).apply {
             text = theme.emoji
-            textSize = 44f
+            textSize = 58f
             gravity = Gravity.CENTER
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(theme.accentA, theme.accentB),
-            ).apply { cornerRadius = dp(24).toFloat() }
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-        }, LinearLayout.LayoutParams(dp(92), dp(92)).apply {
+            ).apply { cornerRadius = dp(30).toFloat() }
+        }, FrameLayout.LayoutParams(dp(124), dp(124), Gravity.CENTER))
+        // left rays
+        for ((top, rot, left) in listOf(
+            Triple(18, 38f, 8), Triple(58, 0f, 0), Triple(98, -38f, 8),
+        )) {
+            iconBox.addView(ray(rot), FrameLayout.LayoutParams(dp(26), dp(5),
+                Gravity.TOP or Gravity.LEFT).apply { topMargin = dp(top); leftMargin = dp(left) })
+        }
+        // right rays
+        for ((top, rot, right) in listOf(
+            Triple(18, -38f, 8), Triple(58, 0f, 0), Triple(98, 38f, 8),
+        )) {
+            iconBox.addView(ray(rot), FrameLayout.LayoutParams(dp(26), dp(5),
+                Gravity.TOP or Gravity.RIGHT).apply { topMargin = dp(top); rightMargin = dp(right) })
+        }
+        col.addView(iconBox, LinearLayout.LayoutParams(dp(300), dp(124)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
         })
+
+        // "ElderZha • Your Food Friend"
+        col.addView(TextView(this).apply {
+            val brand = SpannableStringBuilder("ElderZha  •  ${theme.friend}")
+            brand.setSpan(ForegroundColorSpan(0xFFFFCC01.toInt()), 5, 8, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text = brand
+            textSize = 19f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(16) })
 
         // Optional custom alarm image
         if (imageUrl.isNotBlank()) {
@@ -206,89 +276,91 @@ class AlarmActivity : Activity() {
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 background = GradientDrawable().apply {
                     setColor(Color.argb(30, 255, 255, 255))
-                    cornerRadius = dp(16).toFloat()
+                    cornerRadius = dp(18).toFloat()
                 }
                 clipToOutline = true
             }
-            col.addView(image, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(110),
-            ).apply { topMargin = dp(18) })
+            col.addView(image, LinearLayout.LayoutParams(match, dp(130)).apply { topMargin = dp(16) })
             loadImage(imageUrl, image)
         }
 
-        // Title
+        // Big headline — two lines, second in yellow
         col.addView(TextView(this).apply {
-            text = title
-            textSize = 22f
+            val head = SpannableStringBuilder("${theme.headA}\n${theme.headB}")
+            head.setSpan(ForegroundColorSpan(0xFFFFCC01.toInt()),
+                theme.headA.length + 1, head.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text = head
+            textSize = 38f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = dp(20) })
+            setLineSpacing(0f, 1.05f)
+        }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(18) })
+
+        // Friendly message: the question for food/medicine, the alarm's own
+        // words for everything else.
+        val message = if (theme.showTitle) title else theme.body
+        col.addView(TextView(this).apply {
+            text = message
+            textSize = 25f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.15f)
+        }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(18) })
 
         // Notes
         if (notes.isNotBlank()) {
             col.addView(TextView(this).apply {
                 text = notes
-                textSize = 13f
-                setTextColor(Color.argb(170, 255, 255, 255))
+                textSize = 18f
+                setTextColor(Color.argb(210, 255, 255, 255))
                 gravity = Gravity.CENTER
-                setLineSpacing(0f, 1.3f)
-            }, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(8) })
+                setLineSpacing(0f, 1.25f)
+            }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(10) })
         }
 
-        // Spacer pushes OK button toward the bottom
-        col.addView(View(this), LinearLayout.LayoutParams(0, dp(40)))
+        // Spacer pushes the buttons toward the bottom
+        col.addView(View(this), LinearLayout.LayoutParams(0, dp(28)))
 
-        // OK button
+        // OK button — big and bold
         col.addView(TextView(this).apply {
-            text = "✓  ${theme.okLabel}"
-            textSize = 15f
+            text = theme.okLabel
+            textSize = 23f
             setTextColor(0xFF1A1726.toInt())
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
+                GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(theme.accentA, theme.accentB),
-            ).apply { cornerRadius = dp(16).toFloat() }
+            ).apply { cornerRadius = dp(22).toFloat() }
             setOnClickListener {
                 try { AlarmStore.acknowledge(this@AlarmActivity, notificationId, AlarmStore.ACK_OK) } catch (_: Exception) {}
                 cancelNotification(notificationId)
                 AlarmSoundService.stop(this@AlarmActivity)
                 finish()
             }
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(56),
-        ).apply { topMargin = dp(18) })
+        }, LinearLayout.LayoutParams(match, dp(76)).apply { topMargin = dp(8) })
 
         // Snooze button
         col.addView(TextView(this).apply {
-            text = "⏰  Snooze 5 minutes"
-            textSize = 14f
+            text = "⏰   Remind me in 5 minutes"
+            textSize = 20f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
-                setColor(Color.argb(30, 255, 255, 255))
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), Color.argb(90, 255, 255, 255))
+                setColor(Color.argb(40, 255, 255, 255))
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(2), Color.argb(110, 255, 255, 255))
             }
             setOnClickListener {
                 snooze(notificationId, title, notes, soundUrl, imageUrl)
             }
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(48),
-        ).apply { topMargin = dp(10) })
+        }, LinearLayout.LayoutParams(match, dp(64)).apply { topMargin = dp(14) })
 
-        scroll.addView(col, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-        ))
-        root.addView(scroll, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
-        ))
+        scroll.addView(col, ViewGroup.LayoutParams(match, wrap))
+        root.addView(scroll, FrameLayout.LayoutParams(match, match))
         return root
     }
 
