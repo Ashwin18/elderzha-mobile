@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/app_theme.dart';
+import '../../widgets/seeds_earned_dialog.dart';
 
 class ReferShareScreen extends StatelessWidget {
   const ReferShareScreen({
@@ -52,7 +53,7 @@ class ReferShareScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: C.bg,
+      backgroundColor: const Color(0xFFFFF8D6),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -61,19 +62,24 @@ class ReferShareScreen extends StatelessWidget {
             style: poppins(17, w: FontWeight.w800, c: C.ink)),
         centerTitle: true,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 6, 18, 30),
+      body: ReferBackground(child: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 34, 18, 30),
         children: [
-          // Link box
+          // Link box, with the seedling-in-hands illustration
+          Stack(clipBehavior: Clip.none, children: [
           Container(
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF3C4),
-              borderRadius: BorderRadius.circular(18),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFFFF3B8), Color(0xFFFFE680)],
+              ),
+              borderRadius: BorderRadius.circular(20),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Your Invite Link',
-                  style: poppins(13, w: FontWeight.w800, c: C.ink)),
+              Text('Your Invitation Link',
+                  style: poppins(14, w: FontWeight.w800, c: C.ink)),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
@@ -94,13 +100,28 @@ class ReferShareScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Row(children: [
-                Text('Your code  ', style: poppins(12.5, c: C.txm)),
-                Text(code,
-                    style: poppins(16, w: FontWeight.w900, c: C.ink)
-                        .copyWith(letterSpacing: 2)),
+                Text('Your Referral Code  ',
+                    style: poppins(13, w: FontWeight.w800, c: C.ink)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.55),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: C.yellowDark, width: 1.4),
+                  ),
+                  child: Text(code,
+                      style: poppins(17, w: FontWeight.w900, c: C.ink)
+                          .copyWith(letterSpacing: 2)),
+                ),
               ]),
             ]),
           ),
+          Positioned(
+            right: 4,
+            top: -26,
+            child: referImg('ref_hands.png', height: 84),
+          ),
+          ]),
           const SizedBox(height: 16),
           // WhatsApp
           SizedBox(
@@ -146,7 +167,7 @@ class ReferShareScreen extends StatelessWidget {
             ]),
           ),
         ],
-      ),
+      )),
     );
   }
 

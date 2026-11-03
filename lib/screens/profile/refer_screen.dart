@@ -69,111 +69,165 @@ class _ReferScreenState extends State<ReferScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: C.bg,
+      backgroundColor: const Color(0xFFFFF8D6),
       appBar: AppBar(
-        backgroundColor: C.yellow,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: C.ink,
-        title: Text('Refer & Earn',
-            style: poppins(18, w: FontWeight.w800, c: C.ink)),
         centerTitle: true,
+        title: Image.asset('assets/images/logo.png',
+            height: 34,
+            errorBuilder: (_, __, ___) => Text('ElderZha',
+                style: poppins(20, w: FontWeight.w800, c: C.ink))),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator(color: C.yellowDark))
-          : _failed
-              ? Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text('Could not load. Check your internet.',
-                        style: poppins(13, c: C.txm)),
-                    TextButton(onPressed: _load, child: const Text('Retry')),
-                  ]),
-                )
-              : RefreshIndicator(
-                  color: C.yellowDark,
-                  onRefresh: _load,
-                  child: _data!['eligible'] == true ? _body() : _locked(),
-                ),
+      body: ReferBackground(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator(color: C.yellowDark))
+            : _failed
+                ? Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text('Could not load. Check your internet.',
+                          style: poppins(13, c: C.txm)),
+                      TextButton(onPressed: _load, child: const Text('Retry')),
+                    ]),
+                  )
+                : RefreshIndicator(
+                    color: C.yellowDark,
+                    onRefresh: _load,
+                    child: _data!['eligible'] == true ? _body() : _locked(),
+                  ),
+      ),
     );
   }
 
   Widget _locked() => ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(22, 50, 22, 30),
+        padding: const EdgeInsets.fromLTRB(22, 30, 22, 30),
         children: [
-          const Center(child: Text('🔒', style: TextStyle(fontSize: 56))),
+          referImg('ref_sprout_big.png', height: 120),
           const SizedBox(height: 16),
-          Text('Refer & Earn unlocks soon',
+          Text('Refer & Grow unlocks soon',
               textAlign: TextAlign.center,
-              style: poppins(20, w: FontWeight.w800, c: C.ink)),
+              style: poppins(22, w: FontWeight.w900, c: C.ink)),
           const SizedBox(height: 10),
           Text(
             'Once your first payment is done, you can invite your friends and family to ElderZha and earn Zha Seeds from here.',
             textAlign: TextAlign.center,
-            style: poppins(14.5, c: C.txm, h: 1.5),
+            style: poppins(15, w: FontWeight.w500, c: C.txm, h: 1.5),
           ),
         ],
+      );
+
+  Widget _statCard(Widget icon, String big, String small) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: C.yellow, width: 1.6),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 5)),
+            ],
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(height: 40, child: Center(child: icon)),
+            const SizedBox(height: 6),
+            Text(big,
+                textAlign: TextAlign.center,
+                style: poppins(19, w: FontWeight.w900, c: C.ink, h: 1.1)),
+            Text(small,
+                textAlign: TextAlign.center,
+                style: poppins(12, w: FontWeight.w700, c: C.ink, h: 1.2)),
+          ]),
+        ),
       );
 
   Widget _body() {
     final stats = Map<String, dynamic>.from(_data!['stats'] as Map? ?? {});
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.only(bottom: 30),
       children: [
-        // Hero
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(22, 8, 22, 26),
-          decoration: const BoxDecoration(
-            color: C.yellow,
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-          ),
-          child: Row(children: [
-            Expanded(
-              flex: 6,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Good Friends\nMake a Better\nTomorrow',
-                    style: poppins(25, w: FontWeight.w900, c: C.ink, h: 1.15)),
-                const SizedBox(height: 10),
-                Text(
-                  'Invite your friends to ElderZha. For every successful referral, you earn $_per Zha Seeds and we plant 1 tree.',
-                  style: poppins(12.5, w: FontWeight.w500, c: C.yellowDeep, h: 1.45),
+        // Headline
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 2, 22, 0),
+          child: Column(children: [
+            Stack(alignment: Alignment.center, children: [
+              Container(
+                height: 22,
+                margin: const EdgeInsets.only(top: 22, left: 24, right: 24),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFE680),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              ]),
-            ),
-            const SizedBox(width: 8),
-            const Expanded(
-              flex: 3,
-              child: Center(child: Text('🌱', style: TextStyle(fontSize: 76))),
+              ),
+              Text('Refer & Grow',
+                  style: poppins(36, w: FontWeight.w900, c: C.ink, h: 1.1)
+                      .copyWith(fontStyle: FontStyle.italic, letterSpacing: -.8)),
+            ]),
+            const SizedBox(height: 8),
+            Text(
+              'Bring more friends to ElderZha and create a healthier, happier and greener community!',
+              textAlign: TextAlign.center,
+              style: poppins(15.5, w: FontWeight.w600, c: C.ink, h: 1.4),
             ),
           ]),
         ),
+        const SizedBox(height: 10),
+        // Hero photo, melting into the page at the top and bottom
+        ShaderMask(
+          shaderCallback: (r) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
+            stops: [0, .12, .8, 1],
+          ).createShader(r),
+          blendMode: BlendMode.dstIn,
+          child: SizedBox(
+            height: 250,
+            width: double.infinity,
+            child: Image.asset('assets/images/ref_hero.jpg',
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                errorBuilder: (_, __, ___) => const SizedBox()),
+          ),
+        ),
+        // Three benefit cards, tucked up over the photo's foot
+        Transform.translate(
+          offset: const Offset(0, -34),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _statCard(const SeedBadge(size: 40), '$_per', 'Zha Seeds\nper referral'),
+              const SizedBox(width: 10),
+              _statCard(referImg('ref_sprout.png', height: 40), '1 Tree',
+                  'per successful\nreferral'),
+              const SizedBox(width: 10),
+              _statCard(referImg('ref_people.png', height: 36), 'More Friends,',
+                  'More Impact'),
+            ]),
+          ),
+        ),
+        // Tagline + sprout
+        Transform.translate(
+          offset: const Offset(0, -18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 26),
+            child: Row(children: [
+              referImg('ref_sprout_soil.png', height: 62),
+              const Spacer(),
+              Text('Refer Today.\nGrow Seeds.\nPlant Trees.',
+                  textAlign: TextAlign.right,
+                  style: poppins(16, w: FontWeight.w800, c: C.ink, h: 1.3)),
+            ]),
+          ),
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 30),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
           child: Column(children: [
-            _infoRow(const SeedBadge(size: 46), 'You earn $_per Zha Seeds',
-                'for every successful referral'),
-            _infoRow(const Text('🌳', style: TextStyle(fontSize: 38)),
-                'We plant 1 tree', 'for each successful referral'),
-            _infoRow(const Text('👥', style: TextStyle(fontSize: 34)),
-                'Help more seniors', 'discover ElderZha'),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              height: 58,
-              child: ElevatedButton.icon(
-                onPressed: _openShare,
-                icon: const Icon(Icons.ios_share_rounded, color: C.yellow),
-                label: Text('Share Invite Link',
-                    style: poppins(16, w: FontWeight.w800, c: C.yellow)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: C.ink,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
+            _bigButton(Icons.share_rounded, 'Invite a Friend Now', _openShare),
+            const SizedBox(height: 16),
             // My referrals shortcut
             GestureDetector(
               onTap: _openMy,
@@ -181,8 +235,8 @@ class _ReferScreenState extends State<ReferScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: C.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: C.bd),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: C.yellowBorder),
                 ),
                 child: Row(children: [
                   const SeedBadge(size: 40),
@@ -190,10 +244,10 @@ class _ReferScreenState extends State<ReferScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('My Referrals',
-                          style: poppins(15, w: FontWeight.w800, c: C.ink)),
+                          style: poppins(16, w: FontWeight.w800, c: C.ink)),
                       Text(
                           '${stats['successful'] ?? 0} successful · ${_data!['seeds_total'] ?? 0} Zha Seeds · ${_data!['trees'] ?? 0} trees',
-                          style: poppins(12, c: C.txm)),
+                          style: poppins(12.5, c: C.txm)),
                     ]),
                   ),
                   const Icon(Icons.chevron_right_rounded, color: C.ink),
@@ -206,23 +260,31 @@ class _ReferScreenState extends State<ReferScreen> {
     );
   }
 
-  Widget _infoRow(Widget lead, String title, String sub) => Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: C.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: C.bd),
-        ),
-        child: Row(children: [
-          SizedBox(width: 48, child: Center(child: lead)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: poppins(14.5, w: FontWeight.w800, c: C.ink)),
-              Text(sub, style: poppins(12, c: C.txm)),
+  /// Big yellow call-to-action, as in the design.
+  Widget _bigButton(IconData icon, String label, VoidCallback onTap) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Ink(
+            height: 62,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                  colors: [Color(0xFFFFD84A), Color(0xFFFFC300)]),
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: const [
+                BoxShadow(
+                    color: Color(0x40B58300), blurRadius: 14, offset: Offset(0, 6)),
+              ],
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, color: C.ink, size: 24),
+              const SizedBox(width: 10),
+              Text(label, style: poppins(18, w: FontWeight.w900, c: C.ink)),
+              const SizedBox(width: 10),
+              const Icon(Icons.arrow_forward_rounded, color: C.ink, size: 24),
             ]),
           ),
-        ]),
+        ),
       );
 }

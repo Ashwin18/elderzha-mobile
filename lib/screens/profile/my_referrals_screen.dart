@@ -41,7 +41,8 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: C.bg,
+      backgroundColor: const Color(0xFFFFF8D6),
+      extendBodyBehindAppBar: false,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -50,7 +51,8 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
             style: poppins(17, w: FontWeight.w800, c: C.ink)),
         centerTitle: true,
       ),
-      body: _loading
+      body: ReferBackground(
+        child: _loading
           ? const Center(child: CircularProgressIndicator(color: C.yellowDark))
           : _data == null
               ? Center(
@@ -61,6 +63,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                       },
                       child: const Text('Could not load. Tap to retry.')))
               : RefreshIndicator(color: C.yellowDark, onRefresh: _load, child: _content()),
+      ),
     );
   }
 
@@ -79,13 +82,13 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
       children: [
         Row(children: [
-          _stat(const Text('👥', style: TextStyle(fontSize: 24)), '${_n('total')}', 'Total\nReferrals'),
+          _stat(referImg('ref_people.png', height: 28), '${_n('total')}', 'Total\nReferrals'),
           const SizedBox(width: 8),
-          _stat(const SeedBadge(size: 28), '$seeds', 'Seeds\nCollected'),
+          _stat(const SeedBadge(size: 30), '$seeds', 'Seeds\nCollected'),
           const SizedBox(width: 8),
           _stat(const Icon(Icons.check_circle_rounded, color: C.green, size: 26), '${_n('successful')}', 'Successful'),
           const SizedBox(width: 8),
-          _stat(const Text('🌳', style: TextStyle(fontSize: 24)), '$trees', 'Trees\nPlanted'),
+          _stat(referImg('ref_trees.png', height: 30), '$trees', 'Trees\nPlanted'),
         ]),
         const SizedBox(height: 16),
         SingleChildScrollView(
@@ -132,6 +135,8 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
             Row(children: [
               Expanded(child: Text('Available balance', style: poppins(13, w: FontWeight.w700, c: C.ink))),
               Text('$seeds', style: poppins(22, w: FontWeight.w900, c: C.green)),
+              const SizedBox(width: 12),
+              referImg('ref_sprout_big.png', height: 54),
             ]),
           ]),
         ),
@@ -142,7 +147,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
           decoration: BoxDecoration(
               color: const Color(0xFFE8F6EC), borderRadius: BorderRadius.circular(20)),
           child: Row(children: [
-            const Text('🌳', style: TextStyle(fontSize: 44)),
+            referImg('ref_trees.png', width: 84),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
