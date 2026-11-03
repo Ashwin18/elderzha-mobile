@@ -1124,7 +1124,7 @@ class _HomeScreenState extends State<FullHomeScreen>
                           style: poppins(14.5, w: FontWeight.w800, c: C.ink)),
                       Text('Earn $per Zha Seeds',
                           style: poppins(12, w: FontWeight.w600, c: C.txm)),
-                      Text('+ 1 tree per successful referral',
+                      Text('5,000 seeds = 1 tree planted',
                           style: poppins(11.5, w: FontWeight.w700, c: C.green)),
                     ]),
               ),

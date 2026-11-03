@@ -48,6 +48,10 @@ class _ReferScreenState extends State<ReferScreen> {
       FeatureFlags.unseenSeeds = 0;
       await showSeedsEarnedDialog(context, unseen, onViewReferrals: _openMy);
     }
+    if (mounted && d != null) {
+      final total = int.tryParse('${d['seeds_total'] ?? 0}') ?? 0;
+      await maybeShowTreeGrown(context, total, onKeepReferring: _openShare);
+    }
   }
 
   int get _per => int.tryParse('${_data?['seeds_per_referral'] ?? 100}') ?? 100;
@@ -198,15 +202,17 @@ class _ReferScreenState extends State<ReferScreen> {
           offset: const Offset(0, -34),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _statCard(const SeedBadge(size: 40), '$_per', 'Zha Seeds\nper referral'),
-              const SizedBox(width: 10),
-              _statCard(referImg('ref_sprout.png', height: 40), '1 Tree',
-                  'per successful\nreferral'),
-              const SizedBox(width: 10),
-              _statCard(referImg('ref_people.png', height: 36), 'More Friends,',
-                  'More Impact'),
-            ]),
+            child: IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _statCard(const SeedBadge(size: 40), '$_per', 'Zha Seeds\nper referral'),
+                const SizedBox(width: 10),
+                _statCard(referImg('ref_sprout.png', height: 40), '5,000',
+                    'Zha Seeds\n= 1 Tree'),
+                const SizedBox(width: 10),
+                _statCard(referImg('ref_people.png', height: 36), 'More Friends,',
+                    'More Impact'),
+              ]),
+            ),
           ),
         ),
         // Tagline + sprout
@@ -246,7 +252,7 @@ class _ReferScreenState extends State<ReferScreen> {
                       Text('My Referrals',
                           style: poppins(16, w: FontWeight.w800, c: C.ink)),
                       Text(
-                          '${stats['successful'] ?? 0} successful · ${_data!['seeds_total'] ?? 0} Zha Seeds · ${_data!['trees'] ?? 0} trees',
+                          '${stats['successful'] ?? 0} successful · ${_data!['seeds_total'] ?? 0} Zha Seeds',
                           style: poppins(12.5, c: C.txm)),
                     ]),
                   ),

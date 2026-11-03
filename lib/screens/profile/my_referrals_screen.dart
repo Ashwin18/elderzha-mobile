@@ -8,6 +8,7 @@ import '../../services/referral_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/ez_dates.dart';
 import '../../widgets/seeds_earned_dialog.dart';
+import 'refer_share_screen.dart';
 
 class MyReferralsScreen extends StatefulWidget {
   const MyReferralsScreen({super.key});
@@ -34,6 +35,10 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
       _data = d;
       _loading = false;
     });
+    if (d != null && mounted) {
+      final total = int.tryParse('${d['seeds_total'] ?? 0}') ?? 0;
+      await maybeShowTreeGrown(context, total, onKeepReferring: _openShare);
+    }
   }
 
   int _n(String k) => int.tryParse('${(_data?['stats'] as Map?)?[k] ?? 0}') ?? 0;
@@ -69,7 +74,9 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
 
   Widget _content() {
     final seeds = int.tryParse('${_data!['seeds_total'] ?? 0}') ?? 0;
-    final trees = int.tryParse('${_data!['trees'] ?? 0}') ?? 0;
+    final trees = seeds ~/ kSeedsPerTree;
+    final into = seeds % kSeedsPerTree;
+    final toGo = kSeedsPerTree - into;
     final all = (_data!['recent'] as List? ?? [])
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
@@ -81,15 +88,18 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
       children: [
-        Row(children: [
-          _stat(referImg('ref_people.png', height: 28), '${_n('total')}', 'Total\nReferrals'),
-          const SizedBox(width: 8),
-          _stat(const SeedBadge(size: 30), '$seeds', 'Seeds\nCollected'),
-          const SizedBox(width: 8),
-          _stat(const Icon(Icons.check_circle_rounded, color: C.green, size: 26), '${_n('successful')}', 'Successful'),
-          const SizedBox(width: 8),
-          _stat(referImg('ref_trees.png', height: 30), '$trees', 'Trees\nPlanted'),
-        ]),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _stat(referImg('ref_people.png', height: 28), '${_n('total')}', 'Total\nReferrals'),
+            const SizedBox(width: 8),
+            _stat(const Icon(Icons.check_circle_rounded, color: C.green, size: 28),
+                '${_n('successful')}', 'Successful'),
+            const SizedBox(width: 8),
+            _stat(const SeedBadge(size: 30), '$seeds', 'Zha Seeds\nEarned'),
+            const SizedBox(width: 8),
+            _stat(referImg('ref_trees.png', height: 30), '$trees', 'Trees\nPlanted'),
+          ]),
+        ),
         const SizedBox(height: 16),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -100,7 +110,91 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
             _chip('invited', 'Invited (${_n('invited')})'),
           ]),
         ),
+        const SizedBox(height: 14),
+
+        // Grow a tree with Zha Seeds
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+          decoration: BoxDecoration(
+            color: C.white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: const [
+              BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 5)),
+            ],
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: const BoxDecoration(
+                        color: Color(0xFFE3F6D8), shape: BoxShape.circle),
+                    child: const Icon(Icons.eco_rounded, color: C.green, size: 18),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('Grow a Tree with Zha Seeds',
+                        style: poppins(14, w: FontWeight.w800, c: C.ink)),
+                  ),
+                ]),
+                const SizedBox(height: 10),
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('$into',
+                      style: poppins(30, w: FontWeight.w900, c: const Color(0xFF1E7A43), h: 1)),
+                  Text(' / 5,000 Seeds',
+                      style: poppins(16, w: FontWeight.w800, c: C.ink, h: 1.3)),
+                ]),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: into / kSeedsPerTree,
+                    minHeight: 12,
+                    backgroundColor: const Color(0xFFE6E6E0),
+                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2FB344)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: Text('$toGo Seeds to go',
+                      style: poppins(13, w: FontWeight.w600, c: C.txm)),
+                ),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            referImg('ref_sprout_big.png', height: 96),
+          ]),
+        ),
         const SizedBox(height: 12),
+
+        // My Green Impact
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+              color: const Color(0xFFE8F6EC), borderRadius: BorderRadius.circular(22)),
+          child: Row(children: [
+            referImg('ref_trees.png', width: 96),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('My Green Impact',
+                    style: poppins(14, w: FontWeight.w800, c: C.ink)),
+                Text('$trees ${trees == 1 ? 'Tree' : 'Trees'} Planted',
+                    style: poppins(22, w: FontWeight.w900, c: const Color(0xFF1E7A43), h: 1.2)),
+                Text(
+                    "With your referrals, you're helping create a greener & healthier world.",
+                    style: poppins(12.5, w: FontWeight.w500, c: C.ink, h: 1.4)),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 18),
+
+        // Who joined
+        Text('Your Referrals', style: poppins(15, w: FontWeight.w800, c: C.ink)),
+        const SizedBox(height: 8),
         if (shown.isEmpty)
           Container(
             padding: const EdgeInsets.all(22),
@@ -116,53 +210,50 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
           )
         else
           ...shown.map(_row),
-        const SizedBox(height: 18),
-        // Seeds summary
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-              color: C.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.bd)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('My Seeds Summary', style: poppins(15, w: FontWeight.w800, c: C.ink)),
-            const SizedBox(height: 12),
-            Row(children: [
-              const SeedBadge(size: 30),
-              const SizedBox(width: 10),
-              Expanded(child: Text('Total earned (Referrals)', style: poppins(13, c: C.txm))),
-              Text('$seeds', style: poppins(16, w: FontWeight.w900, c: C.ink)),
-            ]),
-            const Divider(height: 22),
-            Row(children: [
-              Expanded(child: Text('Available balance', style: poppins(13, w: FontWeight.w700, c: C.ink))),
-              Text('$seeds', style: poppins(22, w: FontWeight.w900, c: C.green)),
-              const SizedBox(width: 12),
-              referImg('ref_sprout_big.png', height: 54),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        // Impact
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-              color: const Color(0xFFE8F6EC), borderRadius: BorderRadius.circular(20)),
-          child: Row(children: [
-            referImg('ref_trees.png', width: 84),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('My Impact from Referrals',
-                    style: poppins(13, w: FontWeight.w700, c: const Color(0xFF1E7A43))),
-                Text('$trees ${trees == 1 ? 'Tree' : 'Trees'} Planted',
-                    style: poppins(20, w: FontWeight.w900, c: C.ink)),
-                Text('Through your successful referrals. Together we are creating a greener and kinder world.',
-                    style: poppins(11.5, c: C.txm, h: 1.4)),
+        const SizedBox(height: 14),
+
+        // Invite more friends
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: _openShare,
+            child: Ink(
+              height: 62,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                    colors: [Color(0xFFFFD84A), Color(0xFFFFC300)]),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x40B58300), blurRadius: 14, offset: Offset(0, 6)),
+                ],
+              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.share_rounded, color: C.ink, size: 24),
+                const SizedBox(width: 10),
+                Text('Invite More Friends',
+                    style: poppins(18, w: FontWeight.w900, c: C.ink)),
+                const SizedBox(width: 10),
+                const Icon(Icons.arrow_forward_rounded, color: C.ink, size: 24),
               ]),
             ),
-          ]),
+          ),
         ),
       ],
     );
+  }
+
+  void _openShare() {
+    final d = _data;
+    if (d == null) return;
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => ReferShareScreen(
+                  link: d['link']?.toString() ?? '',
+                  code: d['code']?.toString() ?? '',
+                  message: d['share_text']?.toString() ?? '',
+                )));
   }
 
   Widget _stat(Widget icon, String n, String label) => Expanded(
@@ -176,7 +267,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
             Text(n, style: poppins(18, w: FontWeight.w900, c: C.ink)),
             Text(label,
                 textAlign: TextAlign.center,
-                style: poppins(9.5, w: FontWeight.w600, c: C.txm, h: 1.2)),
+                style: poppins(10.5, w: FontWeight.w600, c: C.txm, h: 1.2)),
           ]),
         ),
       );
