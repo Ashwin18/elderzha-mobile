@@ -43,7 +43,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final topPad = MediaQuery.of(context).padding.top;
-    final heroH = (size.height * .42).clamp(330.0, 400.0).toDouble();
+    // Photo takes the right ~54% of the width; text keeps the left column.
+    final photoW = size.width * .54;
+    final photoH = photoW * 660 / 519;
+    final heroH = (photoH + 18).clamp(330.0, 460.0).toDouble();
+    final textW = size.width * .46;
     const purple = Color(0xFF2A1458);
     const green = Color(0xFF0E6B35);
 
@@ -66,14 +70,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Positioned(
                   right: 0,
                   top: topPad,
-                  width: size.width * .66,
-                  height: heroH - 6,
+                  width: photoW,
+                  height: photoH,
                   child: ShaderMask(
                     shaderCallback: (r) => const LinearGradient(
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                       colors: [Colors.transparent, Colors.black],
-                      stops: [0, .28],
+                      stops: [0, .10],
                     ).createShader(r),
                     blendMode: BlendMode.dstIn,
                     child: Image.asset('assets/images/login_couple.jpg',
@@ -84,69 +88,72 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 // leaves
                 Positioned(
-                  left: -14,
-                  bottom: 30,
+                  left: -12,
+                  bottom: -4,
                   child: Transform.rotate(
                     angle: -.6,
                     child: Icon(Icons.eco_rounded,
-                        size: 54, color: green.withOpacity(.55)),
+                        size: 44, color: green.withOpacity(.55)),
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(24, topPad + 22, 24, 0),
-                  child: Column(
+                  padding: EdgeInsets.fromLTRB(22, topPad + 20, 0, 0),
+                  child: SizedBox(
+                    width: textW + 8,
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         Text('Elder',
                             style: GoogleFonts.poppins(
-                                fontSize: 34,
+                                fontSize: 30,
                                 fontWeight: FontWeight.w900,
                                 color: purple,
                                 letterSpacing: -1,
                                 height: 1)),
                         Text('Zha',
                             style: GoogleFonts.poppins(
-                                fontSize: 34,
+                                fontSize: 30,
                                 fontWeight: FontWeight.w900,
                                 color: green,
                                 letterSpacing: -1,
                                 height: 1)),
                         const SizedBox(width: 2),
                         const Padding(
-                          padding: EdgeInsets.only(bottom: 18),
-                          child: Icon(Icons.eco_rounded, size: 20, color: green),
+                          padding: EdgeInsets.only(bottom: 16),
+                          child: Icon(Icons.eco_rounded, size: 16, color: green),
                         ),
                       ]),
                       const SizedBox(height: 2),
                       Text('Happier Today · Healthier Tomorrow',
+                          maxLines: 1,
                           style: GoogleFonts.poppins(
-                              fontSize: 10.5,
+                              fontSize: 9,
                               fontWeight: FontWeight.w600,
                               color: C.txm)),
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 22),
                       Text('Welcome to',
                           style: GoogleFonts.poppins(
-                              fontSize: 27,
+                              fontSize: 24,
                               fontWeight: FontWeight.w800,
                               color: purple,
                               height: 1.1)),
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         Text('Elder',
                             style: GoogleFonts.poppins(
-                                fontSize: 33,
+                                fontSize: 29,
                                 fontWeight: FontWeight.w900,
                                 color: purple,
                                 height: 1.1)),
                         Text('Zha!',
                             style: GoogleFonts.poppins(
-                                fontSize: 33,
+                                fontSize: 29,
                                 fontWeight: FontWeight.w900,
                                 color: green,
                                 height: 1.1)),
                       ]),
                       Container(
-                        width: 120,
+                        width: 100,
                         height: 4,
                         margin: const EdgeInsets.only(top: 6, bottom: 12),
                         decoration: BoxDecoration(
@@ -155,21 +162,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       Text('Better day begins.',
                           style: GoogleFonts.poppins(
-                              fontSize: 17,
+                              fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: purple,
                               height: 1.2)),
                       const SizedBox(height: 4),
                       SizedBox(
-                        width: size.width * .5,
+                        width: textW,
                         child: Text('Make time for yourself every day.',
                             style: GoogleFonts.poppins(
-                                fontSize: 14,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w500,
                                 color: C.ink,
                                 height: 1.35)),
                       ),
                     ],
+                    ),
                   ),
                 ),
               ]),
