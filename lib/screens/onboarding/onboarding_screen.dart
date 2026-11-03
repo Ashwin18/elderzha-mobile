@@ -327,7 +327,7 @@ class _HealthyPage extends StatelessWidget {
     _Chip(Icons.spa_rounded, Color(0xFFF59E0B), 'Yoga &\nPranayama'),
     _Chip(Icons.self_improvement_rounded, Color(0xFFEA7A1A), 'Meditation\n& Mindfulness'),
     _Chip(Icons.directions_run_rounded, Color(0xFFF59E0B), 'Fitness &\nStep Count'),
-    _Chip(Icons.calendar_month_rounded, Color(0xFFE0502D), '100-Day\nChallenge', badge: '100'),
+    _Chip(Icons.emoji_events_rounded, Color(0xFFF59E0B), '100-Day\nChallenge'),
     _Chip(Icons.medication_rounded, Color(0xFFEA5B2D), 'Food &\nMedicine\nReminders'),
     _Chip(Icons.edit_note_rounded, Color(0xFFE29A12), 'Daily\nDiary'),
   ];
@@ -341,10 +341,13 @@ class _HealthyPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 2, 24, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Stack(clipBehavior: Clip.none, children: [
-                Text('Stay Healthy.\nStay Active.', style: _big),
-                const Positioned(right: 10, top: 0, child: _Spark()),
-              ]),
+              SizedBox(
+                width: double.infinity,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Text('Stay Healthy.\nStay Active.', style: _big),
+                  const Positioned(right: 6, top: 4, child: _Spark()),
+                ]),
+              ),
               const SizedBox(height: 8),
               Text('Simple ways to care for your body, mind and daily routine.',
                   style: poppins(15.5, w: FontWeight.w600, c: C.ink, h: 1.35)),
@@ -405,11 +408,14 @@ class _PossibilitiesPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 2, 24, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Stack(clipBehavior: Clip.none, children: [
-                Text('More Life.\nMore Possibilities.',
-                    style: _big.copyWith(fontSize: 29)),
-                const Positioned(right: 0, top: -4, child: _Spark()),
-              ]),
+              SizedBox(
+                width: double.infinity,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Text('More Life.\nMore Possibilities.',
+                      style: _big.copyWith(fontSize: 29)),
+                  const Positioned(right: 6, top: 0, child: _Spark()),
+                ]),
+              ),
               const SizedBox(height: 8),
               Text('Stay safe, stay connected, and explore more every day.',
                   style: poppins(15, w: FontWeight.w600, c: C.ink, h: 1.35)),

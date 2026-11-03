@@ -108,9 +108,15 @@ class AlarmActivity : Activity() {
 
     private fun resolveTheme(title: String): Theme {
         val t = title.lowercase()
+        // Medicine alarms are titled "… Morning Before Food", "… Noon After
+        // Food" etc. — they contain "food", so spot medicine FIRST or they
+        // would show the meal screen.
+        val isMed = t.contains("before food") || t.contains("after food") ||
+            t.contains("medic") || t.contains("tablet") || t.contains("dose") ||
+            t.contains("pill") || t.contains("💊")
         return when {
-            t.contains("food") || t.contains("breakfast") ||
-                t.contains("lunch") || t.contains("dinner") || t.contains("meal") -> {
+            !isMed && (t.contains("food") || t.contains("breakfast") ||
+                t.contains("lunch") || t.contains("dinner") || t.contains("meal")) -> {
                 val meal = when {
                     t.contains("breakfast") -> "breakfast"
                     t.contains("lunch") -> "lunch"
@@ -150,19 +156,33 @@ class AlarmActivity : Activity() {
                 body = "", showTitle = true,
                 okLabel = "Got it, happy anniversary!",
             )
-            t.contains("medicine") || t.contains("medication") ||
-                t.contains("tablet") || t.contains("dose") ||
-                t.contains("pill") || t.contains("medical") -> Theme(
-                bgTop = 0xFF160A33.toInt(), bgBottom = 0xFF2D1B69.toInt(),
-                accentA = 0xFFFFCC01.toInt(), accentB = 0xFFFF9500.toInt(),
-                emoji = "💊",
-                friend = "Your Health Friend",
-                headA = "Your health friend",
-                headB = "is here 😊",
-                body = "It's medicine time!\nHave you taken your medicine?",
-                showTitle = false,
-                okLabel = "😊  Yes, I've taken it",
-            )
+            isMed -> {
+                val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                val part = when {
+                    t.contains("morning") -> 0
+                    t.contains("afternoon") || t.contains("noon") -> 1
+                    t.contains("night") || t.contains("evening") -> 2
+                    hour < 12 -> 0
+                    hour < 17 -> 1
+                    else -> 2
+                }
+                val greet = when (part) {
+                    0 -> "Good morning! \u2600\uFE0F"
+                    1 -> "Good afternoon! \uD83C\uDF24\uFE0F"
+                    else -> "Good evening! \uD83C\uDF19"
+                }
+                Theme(
+                    bgTop = 0xFF160A33.toInt(), bgBottom = 0xFF2D1B69.toInt(),
+                    accentA = 0xFFFFCC01.toInt(), accentB = 0xFFFF9500.toInt(),
+                    emoji = "💊",
+                    friend = "Your Health Friend",
+                    headA = greet,
+                    headB = "Medicine time \uD83D\uDC8A",
+                    body = "Have you taken\nyour medicine?",
+                    showTitle = false,
+                    okLabel = "\uD83D\uDE0A  Yes, I've taken it",
+                )
+            }
             // Custom/general reminders: show the reminder's own words.
             else -> Theme(
                 bgTop = 0xFF1A1726.toInt(), bgBottom = 0xFF2A2438.toInt(),
@@ -308,6 +328,31 @@ class AlarmActivity : Activity() {
             gravity = Gravity.CENTER
             setLineSpacing(0f, 1.15f)
         }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(18) })
+
+        // "Before food" / "After food" pill for medicine alarms
+        val lowAll = (title + " " + notes).lowercase()
+        val foodChip = when {
+            theme.friend != "Your Health Friend" -> ""
+            lowAll.contains("before food") -> "\uD83C\uDF7D\uFE0F  Take it BEFORE food"
+            lowAll.contains("after food") -> "\uD83C\uDF7D\uFE0F  Take it AFTER food"
+            else -> ""
+        }
+        if (foodChip.isNotEmpty()) {
+            col.addView(TextView(this).apply {
+                text = foodChip
+                textSize = 18f
+                setTextColor(0xFF1A1726.toInt())
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(dp(18), dp(10), dp(18), dp(10))
+                background = GradientDrawable().apply {
+                    setColor(0xFFFFCC01.toInt())
+                    cornerRadius = dp(22).toFloat()
+                }
+            }, LinearLayout.LayoutParams(wrap, wrap).apply {
+                topMargin = dp(16); gravity = Gravity.CENTER_HORIZONTAL
+            })
+        }
 
         // Notes
         if (notes.isNotBlank()) {
