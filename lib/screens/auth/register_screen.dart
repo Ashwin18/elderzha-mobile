@@ -41,10 +41,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
     final topPad = MediaQuery.of(context).padding.top;
     const purple = Color(0xFF2A1458);
     const green = Color(0xFF0E6B35);
+
+    Widget pill(IconData icon, String label) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(.85),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: C.yellowBorder),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 18, color: const Color(0xFFEA8A00)),
+            const SizedBox(width: 6),
+            Text(label,
+                style: GoogleFonts.poppins(
+                    fontSize: 13, fontWeight: FontWeight.w700, color: C.ink)),
+          ]),
+        );
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFFBE8),
@@ -53,112 +68,117 @@ class _RegisterScreenState extends State<RegisterScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFF0A8), Color(0xFFFFFBE8)],
+            colors: [Color(0xFFFFEE9A), Color(0xFFFFF8D6), Color(0xFFFFFBE8)],
+            stops: [0, .5, 1],
           ),
         ),
-        child: SingleChildScrollView(
-          child: Column(children: [
-            // ── Header: wordmark + welcome, full width (never over the photo) ──
-            Padding(
-              padding: EdgeInsets.fromLTRB(24, topPad + 18, 24, 0),
+        child: LayoutBuilder(builder: (context, box) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(children: [
-                    Text('Elder',
-                        style: GoogleFonts.poppins(
-                            fontSize: 30, fontWeight: FontWeight.w900,
-                            color: purple, letterSpacing: -1, height: 1)),
-                    Text('Zha',
-                        style: GoogleFonts.poppins(
-                            fontSize: 30, fontWeight: FontWeight.w900,
-                            color: green, letterSpacing: -1, height: 1)),
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 16, left: 2),
-                      child: Icon(Icons.eco_rounded, size: 17, color: green),
+                  // ── Top: wordmark + welcome + feature chips ───────────────
+                  Stack(children: [
+                    // soft decorative shapes (no photo)
+                    Positioned(
+                      right: -60,
+                      top: topPad - 30,
+                      child: Container(
+                        width: 220,
+                        height: 220,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withOpacity(.35),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 22,
+                      top: topPad + 18,
+                      child: Transform.rotate(
+                        angle: .5,
+                        child: Icon(Icons.eco_rounded,
+                            size: 64, color: green.withOpacity(.75)),
+                      ),
+                    ),
+                    Positioned(
+                      right: 78,
+                      top: topPad + 84,
+                      child: Transform.rotate(
+                        angle: -.6,
+                        child: Icon(Icons.eco_rounded,
+                            size: 34, color: green.withOpacity(.45)),
+                      ),
+                    ),
+                    Positioned(
+                      left: -14,
+                      bottom: 6,
+                      child: Icon(Icons.favorite_rounded,
+                          size: 46, color: const Color(0xFFFFC300).withOpacity(.35)),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(24, topPad + 22, 24, 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Text('Elder',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 32, fontWeight: FontWeight.w900,
+                                    color: purple, letterSpacing: -1, height: 1)),
+                            Text('Zha',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 32, fontWeight: FontWeight.w900,
+                                    color: green, letterSpacing: -1, height: 1)),
+                          ]),
+                          const SizedBox(height: 3),
+                          Text('Happier Today · Healthier Tomorrow',
+                              style: GoogleFonts.poppins(
+                                  fontSize: 11.5, fontWeight: FontWeight.w600,
+                                  color: C.txm)),
+                          const SizedBox(height: 28),
+                          Text('Welcome to',
+                              style: GoogleFonts.poppins(
+                                  fontSize: 30, fontWeight: FontWeight.w800,
+                                  color: purple, height: 1.1)),
+                          Row(children: [
+                            Text('Elder',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 38, fontWeight: FontWeight.w900,
+                                    color: purple, height: 1.15)),
+                            Text('Zha!',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 38, fontWeight: FontWeight.w900,
+                                    color: green, height: 1.15)),
+                          ]),
+                          Container(
+                            width: 120, height: 5,
+                            margin: const EdgeInsets.only(top: 4, bottom: 14),
+                            decoration: BoxDecoration(
+                                color: C.yellowDark,
+                                borderRadius: BorderRadius.circular(4)),
+                          ),
+                          Text('Better day begins.',
+                              style: GoogleFonts.poppins(
+                                  fontSize: 20, fontWeight: FontWeight.w800,
+                                  color: purple, height: 1.2)),
+                          const SizedBox(height: 4),
+                          Text('Make time for yourself every day.',
+                              style: GoogleFonts.poppins(
+                                  fontSize: 15.5, fontWeight: FontWeight.w500,
+                                  color: C.ink, height: 1.4)),
+                          const SizedBox(height: 18),
+                          Wrap(spacing: 8, runSpacing: 8, children: [
+                            pill(Icons.favorite_rounded, 'Wellness'),
+                            pill(Icons.shield_rounded, 'Safety'),
+                            pill(Icons.groups_rounded, 'Community'),
+                          ]),
+                        ],
+                      ),
                     ),
                   ]),
-                  const SizedBox(height: 2),
-                  Text('Happier Today · Healthier Tomorrow',
-                      style: GoogleFonts.poppins(
-                          fontSize: 11, fontWeight: FontWeight.w600,
-                          color: C.txm)),
-                  const SizedBox(height: 18),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text('Welcome to ',
-                        style: GoogleFonts.poppins(
-                            fontSize: 28, fontWeight: FontWeight.w800,
-                            color: purple, height: 1.1)),
-                    Text('Elder',
-                        style: GoogleFonts.poppins(
-                            fontSize: 28, fontWeight: FontWeight.w900,
-                            color: purple, height: 1.1)),
-                    Text('Zha!',
-                        style: GoogleFonts.poppins(
-                            fontSize: 28, fontWeight: FontWeight.w900,
-                            color: green, height: 1.1)),
-                  ]),
-                  ),
-                  Container(
-                    width: 110, height: 4,
-                    margin: const EdgeInsets.only(top: 6, bottom: 10),
-                    decoration: BoxDecoration(
-                        color: C.yellowDark,
-                        borderRadius: BorderRadius.circular(4)),
-                  ),
-                  Text('Better day begins.',
-                      style: GoogleFonts.poppins(
-                          fontSize: 18, fontWeight: FontWeight.w800,
-                          color: purple, height: 1.2)),
-                  const SizedBox(height: 2),
-                  Text('Make time for yourself every day.',
-                      style: GoogleFonts.poppins(
-                          fontSize: 14.5, fontWeight: FontWeight.w500,
-                          color: C.ink, height: 1.35)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // ── Photo banner (its own space) with the card tucked over its foot ──
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-              child: Stack(clipBehavior: Clip.none, children: [
-                Container(
-                  height: (size.width * .52).clamp(190.0, 260.0).toDouble(),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: const [
-                      BoxShadow(
-                          color: Color(0x26B58300),
-                          blurRadius: 22,
-                          offset: Offset(0, 10)),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Image.asset('assets/images/login_couple.jpg',
-                        fit: BoxFit.cover,
-                        alignment: const Alignment(0, -.35),
-                        errorBuilder: (_, __, ___) => const SizedBox()),
-                  ),
-                ),
-                Positioned(
-                  right: 10,
-                  top: -14,
-                  child: Transform.rotate(
-                    angle: .5,
-                    child: Icon(Icons.eco_rounded,
-                        size: 40, color: green.withOpacity(.7)),
-                  ),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 14),
 
             // ── Card: mobile number ──────────────────────────────────────
             Container(
@@ -330,8 +350,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ],
               ),
             ),
-          ]),
-        ),
+                ],
+              ),
+            ),
+          );
+        }),
       ),
     );
   }

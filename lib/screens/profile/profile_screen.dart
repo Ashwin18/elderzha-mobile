@@ -609,15 +609,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   _menuRow(
                                     context,
-                                    Icons.autorenew_rounded,
-                                    AppColors.green,
-                                    'AutoPay settings',
-                                    'Enabled',
+                                    Icons.settings_rounded,
+                                    AppColors.inkMuted,
+                                    'Settings',
+                                    'AutoPay',
                                     () => Navigator.pushNamed(
                                       context,
-                                      AppRoutes.autopaySettings,
+                                      AppRoutes.settings,
                                     ).then((_) => _load()),
-                                    valueColor: AppColors.green,
                                   ),
                                   _menuRow(
                                     context,
