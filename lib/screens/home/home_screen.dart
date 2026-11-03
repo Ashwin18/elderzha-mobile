@@ -1615,6 +1615,8 @@ class _HomeScreenState extends State<FullHomeScreen>
     if (raw.isNotEmpty && raw.length <= 4) return raw;
     final mood = _field(match, ['mood', 'mood_name', 'feeling']).toLowerCase();
     if (mood.contains('sad')) return '😔';
+    if (mood.contains('okay')) return '🙂';
+    if (mood.contains('calm')) return '😌';
     if (mood.contains('love')) return '🥰';
     if (mood.contains('angry')) return '😤';
     if (mood.contains('fear')) return '😨';
