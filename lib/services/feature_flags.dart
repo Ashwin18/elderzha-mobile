@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'referral_service.dart';
 
 /// Whether this member should see the newest features (Refer & Earn,
 /// Register now). The admin decides in Admin > Early Access: a list of
@@ -17,6 +18,9 @@ class FeatureFlags {
   static final ValueNotifier<int> seedsTotal = ValueNotifier<int>(0);
   static int unseenSeeds = 0;
 
+  /// True once this member has paid (Refer & Grow is unlocked for them).
+  static final ValueNotifier<bool> referEligible = ValueNotifier<bool>(false);
+
   static Future<void> load() async {
     final res = await _api.safeGet('/user/features');
     if (res != null && res['status'] == true && res['data'] is Map) {
@@ -26,10 +30,18 @@ class FeatureFlags {
       unseenSeeds = int.tryParse('${d['unseen_seeds'] ?? 0}') ?? 0;
       newFeatures.value = d['new_features'] == true;
     }
+    if (newFeatures.value) {
+      final r = await ReferralService.load();
+      if (r != null) {
+        referEligible.value = r['eligible'] == true;
+        seedsTotal.value = int.tryParse('${r['seeds_total'] ?? 0}') ?? seedsTotal.value;
+      }
+    }
   }
 
   static void reset() {
     newFeatures.value = false;
+    referEligible.value = false;
     seedsTotal.value = 0;
     unseenSeeds = 0;
   }

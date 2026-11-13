@@ -12,7 +12,11 @@ import '../utils/app_routes.dart';
 import '../utils/ez_dates.dart';
 
 class PlanStatusCard extends StatefulWidget {
-  const PlanStatusCard({super.key});
+  /// [compact] = the small Profile version (plan name, days left, and a
+  /// warning only when something needs attention). Tapping it opens
+  /// Settings, where the full details live.
+  const PlanStatusCard({super.key, this.compact = false});
+  final bool compact;
   @override
   State<PlanStatusCard> createState() => _PlanStatusCardState();
 }
@@ -173,7 +177,8 @@ class _PlanStatusCardState extends State<PlanStatusCard> {
           .clamp(0.0, 1.0);
     }
 
-    return Container(
+    final attention = accent == C.red || accent == C.orange;
+    final card = Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -207,6 +212,7 @@ class _PlanStatusCardState extends State<PlanStatusCard> {
                 ),
             ],
           ),
+          if (!widget.compact) ...[
           const SizedBox(height: 12),
           Row(
             children: [
@@ -226,6 +232,8 @@ class _PlanStatusCardState extends State<PlanStatusCard> {
               ),
             ),
           ],
+          ],
+          if (!widget.compact || attention) ...[
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
@@ -253,6 +261,13 @@ class _PlanStatusCardState extends State<PlanStatusCard> {
               ],
             ),
           ),
+          ],
+          if (widget.compact && !attention)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('Tap to see plan details & AutoPay',
+                  style: poppins(12, c: C.txl)),
+            ),
           if (buttonLabel != null) ...[
             const SizedBox(height: 12),
             GestureDetector(
@@ -273,6 +288,11 @@ class _PlanStatusCardState extends State<PlanStatusCard> {
           ],
         ],
       ),
+    );
+    if (!widget.compact) return card;
+    return GestureDetector(
+      onTap: () => appNavigatorKey.currentState?.pushNamed(AppRoutes.settings),
+      child: card,
     );
   }
 

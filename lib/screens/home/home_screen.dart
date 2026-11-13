@@ -635,6 +635,59 @@ class _HomeScreenState extends State<FullHomeScreen>
                           ),
                         ),
                       ),
+                    // Zha Seeds — members who have paid see their seeds
+                    // right before the bell; tap opens Refer & Grow.
+                    Positioned(
+                      top: 8,
+                      right: 56,
+                      child: SafeArea(
+                        bottom: false,
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: FeatureFlags.newFeatures,
+                          builder: (_, on, __) => ValueListenableBuilder<bool>(
+                            valueListenable: FeatureFlags.referEligible,
+                            builder: (_, paid, __) => (on && paid)
+                                ? ValueListenableBuilder<int>(
+                                    valueListenable: FeatureFlags.seedsTotal,
+                                    builder: (_, seeds, __) => GestureDetector(
+                                      onTap: () => Navigator.of(context)
+                                          .pushNamed(AppRoutes.refer),
+                                      child: Container(
+                                        height: 36,
+                                        padding: const EdgeInsets.fromLTRB(6, 0, 12, 0),
+                                        decoration: BoxDecoration(
+                                          color: C.white.withOpacity(.88),
+                                          borderRadius: BorderRadius.circular(999),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: C.ink.withOpacity(.12),
+                                              blurRadius: 10,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const SeedBadge(size: 24),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              seeds.toString().replaceAllMapped(
+                                                  RegExp(r'\B(?=(\d{3})+(?!\d))'),
+                                                  (m) => ','),
+                                              style: poppins(13,
+                                                  w: FontWeight.w800, c: C.ink),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    ),
                     // Notification bell — top-right.
                     Positioned(
                       top: 8,

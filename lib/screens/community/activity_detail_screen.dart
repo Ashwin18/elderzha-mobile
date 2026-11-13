@@ -1060,9 +1060,17 @@ class _DetailSheetState extends State<_DetailSheet> {
       out['media_url'] = detailMedia.isNotEmpty ? detailMedia : itemMedia;
     }
 
-    final itemYoutube = item is Map ? CommunityMedia.youtubeUrl(item) : '';
+    final itemYoutube = item is Map
+        ? (CommunityMedia.youtubeUrl(item).isNotEmpty
+            ? CommunityMedia.youtubeUrl(item)
+            : CommunityMedia.meetUrl(item))
+        : '';
     final detailYoutube =
-        detail is Map ? CommunityMedia.youtubeUrl(detail) : '';
+        detail is! Map
+            ? ''
+            : (CommunityMedia.youtubeUrl(detail).isNotEmpty
+                ? CommunityMedia.youtubeUrl(detail)
+                : CommunityMedia.meetUrl(detail));
     if ((out['youtube_link']?.toString().trim().isEmpty ?? true)) {
       out['youtube_link'] =
           detailYoutube.isNotEmpty ? detailYoutube : itemYoutube;

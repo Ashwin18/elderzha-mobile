@@ -22,8 +22,12 @@ class CommunityMedia extends StatelessWidget {
     final media = mediaUrl(item);
     final youtube = youtubeUrl(item);
     final plainUrl = linkUrl(item);
+    final meet = meetUrl(item);
     final type = mediaType(item, media: media, youtube: youtube);
 
+    if (meet.isNotEmpty) {
+      return _MeetCard(url: meet);
+    }
     if (youtube.isNotEmpty) {
       return _YoutubePreview(url: youtube, height: height);
     }
@@ -90,6 +94,24 @@ class CommunityMedia extends StatelessWidget {
     if (_isYoutube(explicit)) return explicit;
     final media = _first([item['media_url'], item['url'], item['link']]);
     return _isYoutube(media) ? media : '';
+  }
+
+  /// A Google Meet link put in the activity's link field (instead of YouTube).
+  static String meetUrl(Map item) {
+    final v = _first([
+      item['youtube_link'],
+      item['youtube_url'],
+      item['youtube'],
+      item['media_url'],
+      item['url'],
+      item['link'],
+    ]);
+    return isMeet(v) ? v : '';
+  }
+
+  static bool isMeet(String value) {
+    final lower = value.toLowerCase();
+    return lower.contains('meet.google.com') || lower.contains('g.co/meet');
   }
 
   static String linkUrl(Map item) {
@@ -742,6 +764,88 @@ class _FullScreenYoutubeState extends State<_FullScreenYoutube> {
                     color: Colors.black54, shape: BoxShape.circle),
                 child: const Icon(Icons.close_rounded, color: Colors.white),
               ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+
+/// "Join Google Meet" card for an activity whose link is a Meet link.
+class _MeetCard extends StatelessWidget {
+  const _MeetCard({required this.url});
+  final String url;
+
+  String get _code {
+    final u = Uri.tryParse(url);
+    final seg = (u != null && u.pathSegments.isNotEmpty) ? u.pathSegments.last : '';
+    return seg;
+  }
+
+  Future<void> _join(BuildContext context) async {
+    final uri = Uri.tryParse(url.startsWith('http') ? url : 'https://$url');
+    var ok = false;
+    if (uri != null) {
+      try {
+        ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (_) {}
+    }
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open Google Meet.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE8F5EE), Color(0xFFE3EEFD)],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFB9D7C6)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+                color: Color(0xFF1E8E5A), shape: BoxShape.circle),
+            child: const Icon(Icons.videocam_rounded, color: Colors.white, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Live on Google Meet',
+                  style: poppins(15, w: FontWeight.w800, c: C.ink)),
+              if (_code.isNotEmpty)
+                Text('Meeting code: $_code',
+                    style: poppins(12, c: C.txm)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton.icon(
+            onPressed: () => _join(context),
+            icon: const Icon(Icons.video_call_rounded, color: Colors.white),
+            label: Text('Join Google Meet',
+                style: poppins(15, w: FontWeight.w800, c: Colors.white)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF1E8E5A),
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
         ),

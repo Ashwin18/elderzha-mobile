@@ -489,9 +489,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
                         child: Column(
                           children: [
-                            // ── Plan: start / end dates, days left and
-                            // whether AutoPay will renew it.
-                            const PlanStatusCard(),
+                            // ── Plan (small card; tap opens Settings for the
+                            // dates and AutoPay details).
+                            const PlanStatusCard(compact: true),
                             // ── Feature grid — bigger touch targets for
                             // the items people actively use day to day.
                             GridView.count(
@@ -612,7 +612,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Icons.settings_rounded,
                                     AppColors.inkMuted,
                                     'Settings',
-                                    'AutoPay',
+                                    'Plan & AutoPay',
                                     () => Navigator.pushNamed(
                                       context,
                                       AppRoutes.settings,

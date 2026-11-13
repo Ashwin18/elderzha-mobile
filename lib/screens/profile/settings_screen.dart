@@ -11,6 +11,7 @@ import '../../services/plan_state.dart';
 import '../../services/services.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_routes.dart';
+import '../../widgets/plan_status_card.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -165,6 +166,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               : ListView(
                   padding: const EdgeInsets.all(18),
                   children: [
+                    // Plan: started / ends, days left and renewal (moved here
+                    // from the Profile card).
+                    const PlanStatusCard(),
                     Padding(
                       padding: const EdgeInsets.only(left: 4, bottom: 8),
                       child: Text('PAYMENTS',
