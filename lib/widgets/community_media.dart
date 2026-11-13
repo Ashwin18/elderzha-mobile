@@ -505,17 +505,17 @@ class _YoutubePreviewState extends State<_YoutubePreview> {
     // 16:9 at whatever width the screen gives it (not a fixed height), and
     // the player's own full-screen button turns the phone sideways.
     if (_tapped && _controller != null) {
-      return YoutubePlayerBuilder(
-        onEnterFullScreen: () => SystemChrome.setPreferredOrientations(const [
-          DeviceOrientation.landscapeLeft,
-          DeviceOrientation.landscapeRight,
-        ]),
-        onExitFullScreen: () {
-          SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
-          SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-        },
-        player: YoutubePlayer(
-          controller: _controller!,
+      final c = _controller!;
+      return Container(
+        margin: const EdgeInsets.only(top: 10),
+        width: double.infinity,
+        clipBehavior: Clip.hardEdge,
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: YoutubePlayer(
+          controller: c,
           aspectRatio: 16 / 9,
           showVideoProgressIndicator: true,
           progressIndicatorColor: C.yellow,
@@ -523,16 +523,35 @@ class _YoutubePreviewState extends State<_YoutubePreview> {
             playedColor: C.yellow,
             handleColor: C.yellowDark,
           ),
-        ),
-        builder: (context, player) => Container(
-          margin: const EdgeInsets.only(top: 10),
-          width: double.infinity,
-          clipBehavior: Clip.hardEdge,
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: player,
+          // Our own full-screen button (the package's one rotated the
+          // whole app together with the video).
+          bottomActions: [
+            const SizedBox(width: 8),
+            CurrentPosition(controller: c),
+            const SizedBox(width: 8),
+            ProgressBar(
+              controller: c,
+              isExpanded: true,
+              colors: const ProgressBarColors(
+                playedColor: C.yellow,
+                handleColor: C.yellowDark,
+              ),
+            ),
+            RemainingDuration(controller: c),
+            IconButton(
+              icon: const Icon(Icons.fullscreen_rounded, color: Colors.white),
+              onPressed: () async {
+                final secs = c.value.position.inSeconds;
+                c.pause();
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => _FullScreenYoutube(id: id, startAt: secs),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       );
     }
@@ -630,6 +649,103 @@ class _MediaError extends StatelessWidget {
         style: poppins(12, c: C.txl),
         textAlign: TextAlign.center,
       ),
+    );
+  }
+}
+
+
+/// Full-screen YouTube page: turns the phone sideways while it is open and
+/// puts the app back to portrait when it closes.
+class _FullScreenYoutube extends StatefulWidget {
+  const _FullScreenYoutube({required this.id, required this.startAt});
+  final String id;
+  final int startAt;
+
+  @override
+  State<_FullScreenYoutube> createState() => _FullScreenYoutubeState();
+}
+
+class _FullScreenYoutubeState extends State<_FullScreenYoutube> {
+  late final YoutubePlayerController _c;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    _c = YoutubePlayerController(
+      initialVideoId: widget.id,
+      flags: YoutubePlayerFlags(
+          autoPlay: true, mute: false, startAt: widget.startAt),
+    );
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(fit: StackFit.expand, children: [
+        LayoutBuilder(builder: (context, box) {
+          // Largest 16:9 picture that fits the sideways screen.
+          final w = box.maxWidth < box.maxHeight * 16 / 9
+              ? box.maxWidth
+              : box.maxHeight * 16 / 9;
+          return Center(
+            child: YoutubePlayer(
+              controller: _c,
+              width: w,
+              aspectRatio: 16 / 9,
+              progressIndicatorColor: C.yellow,
+              progressColors: const ProgressBarColors(
+                playedColor: C.yellow,
+                handleColor: C.yellowDark,
+              ),
+              bottomActions: [
+                const SizedBox(width: 8),
+                CurrentPosition(controller: _c),
+                const SizedBox(width: 8),
+                ProgressBar(
+                  controller: _c,
+                  isExpanded: true,
+                  colors: const ProgressBarColors(
+                    playedColor: C.yellow,
+                    handleColor: C.yellowDark,
+                  ),
+                ),
+                RemainingDuration(controller: _c),
+                const SizedBox(width: 8),
+              ],
+            ),
+          );
+        }),
+        Positioned(
+          left: 8,
+          top: 0,
+          child: SafeArea(
+            child: IconButton(
+              iconSize: 30,
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(
+                    color: Colors.black54, shape: BoxShape.circle),
+                child: const Icon(Icons.close_rounded, color: Colors.white),
+              ),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }
