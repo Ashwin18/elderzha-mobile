@@ -21,6 +21,9 @@ class FeatureFlags {
   /// True once this member has paid (Refer & Grow is unlocked for them).
   static final ValueNotifier<bool> referEligible = ValueNotifier<bool>(false);
 
+  /// How many friends have joined through this member's referral.
+  static final ValueNotifier<int> referCount = ValueNotifier<int>(0);
+
   static Future<void> load() async {
     final res = await _api.safeGet('/user/features');
     if (res != null && res['status'] == true && res['data'] is Map) {
@@ -34,6 +37,8 @@ class FeatureFlags {
       final r = await ReferralService.load();
       if (r != null) {
         referEligible.value = r['eligible'] == true;
+        final st = r['stats'];
+        referCount.value = st is Map ? (int.tryParse('${st['total'] ?? 0}') ?? 0) : 0;
         seedsTotal.value = int.tryParse('${r['seeds_total'] ?? 0}') ?? seedsTotal.value;
       }
     }
@@ -42,6 +47,7 @@ class FeatureFlags {
   static void reset() {
     newFeatures.value = false;
     referEligible.value = false;
+    referCount.value = 0;
     seedsTotal.value = 0;
     unseenSeeds = 0;
   }

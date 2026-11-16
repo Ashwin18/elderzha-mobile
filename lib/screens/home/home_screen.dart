@@ -22,6 +22,9 @@ import '../../services/services.dart';
 import '../../widgets/coach_mark.dart';
 import '../../services/plan_state.dart';
 import 'prelaunch_home.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../widgets/community_media.dart';
+import '../community/activity_participate_screen.dart';
 
 /// Home tab. Early Bird members see the launch countdown here until the app
 /// opens (the server decides the date); everyone else gets the normal Home.
@@ -126,9 +129,15 @@ class _HomeScreenState extends State<FullHomeScreen>
     duration: const Duration(milliseconds: 1100),
   )..repeat(reverse: true);
 
+  Timer? _tick;
+
   @override
   void initState() {
     super.initState();
+    // Keeps "Starts in 5h 30m" fresh.
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
     FeatureFlags.load().then((_) {
       final u = FeatureFlags.unseenSeeds;
       if (u > 0 && mounted && FeatureFlags.newFeatures.value) {
@@ -194,6 +203,7 @@ class _HomeScreenState extends State<FullHomeScreen>
 
   @override
   void dispose() {
+    _tick?.cancel();
     _stepsSub?.cancel();
     _stepsPulseCtrl.dispose();
     super.dispose();
@@ -786,39 +796,33 @@ class _HomeScreenState extends State<FullHomeScreen>
                   // matter where the strip is scrolled to.
                   KeyedSubtree(key: _weekStripKey, child: _weekStrip()),
                   const SizedBox(height: 12),
+                  // 100-Day Challenge
+                  const ChallengeBanner(),
+                  // Pages of My Life (the diary)
                   KeyedSubtree(
                     key: _wellbeingCardKey,
-                    child: _todayWellbeingCard(auth.userName),
+                    child: _pagesOfMyLifeCard(),
                   ),
-                  const SizedBox(height: 10),
-                  KeyedSubtree(key: _stepsSectionKey, child: _stepsSection()),
-                  if (_todayPollCount > 0 || _todayActivityCount > 0) ...[
-                    const SizedBox(height: 12),
+                  // Next session (activity) with Join button
+                  _upcomingSessionCard(),
+                  if (_todayPollCount > 0) ...[
+                    const SizedBox(height: 10),
                     _todayAtGlanceStrip(),
                   ],
-                  const SizedBox(height: 14),
-                  // 100-Day Challenge replaces the old Check-in / Reminder /
-                  // Spark quick-action tiles (those stay in the bottom bar
-                  // and the "A day in my life" card).
-                  const ChallengeBanner(),
+                  const SizedBox(height: 12),
+                  KeyedSubtree(key: _stepsSectionKey, child: _stepsSection()),
+                  // Refer a Friend: paid members, when new features are on
                   ValueListenableBuilder<bool>(
                     valueListenable: FeatureFlags.newFeatures,
-                    builder: (_, on, __) => on
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 14),
-                            child: _referCard())
-                        : const SizedBox.shrink(),
-                  ),
-                  if (_homeActivities.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    _secLabel(
-                      Icons.local_fire_department_rounded,
-                      'Activities for you',
+                    builder: (_, on, __) => ValueListenableBuilder<bool>(
+                      valueListenable: FeatureFlags.referEligible,
+                      builder: (_, paid, __) => (on && paid)
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: _referCard())
+                          : const SizedBox.shrink(),
                     ),
-                    ..._homeActivities
-                        .take(3)
-                        .map<Widget>((a) => _activityChip(a)),
-                  ],
+                  ),
                 ]),
               ),
             ),
@@ -1009,42 +1013,357 @@ class _HomeScreenState extends State<FullHomeScreen>
   // Slim full-width strip, sitting right under the "A day in my life"
   // card — deliberately lower-profile than that card so the two
   // together take less vertical space than the old stacked layout did.
-  Widget _stepsSection() => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-        decoration: BoxDecoration(
-          color: C.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: C.ink.withOpacity(.06),
-              blurRadius: 16,
-              offset: const Offset(0, 5),
+
+  // ── Pages of My Life (diary card) ─────────────────────────────────────
+  Widget _pagesOfMyLifeCard() {
+    final open = _isCheckInWindowOpen;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFFBEA), Color(0xFFFFF1BF)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: C.yellowBorder),
+        boxShadow: [
+          BoxShadow(
+              color: C.ink.withOpacity(.07), blurRadius: 16, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const SizedBox(
+            width: 76,
+            child: Center(child: Text('📖', style: TextStyle(fontSize: 46))),
+          ),
+          Container(width: 1.5, height: 62, color: C.yellowBorder),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Pages of My Life',
+                  style: poppins(20, w: FontWeight.w900, c: C.ink, h: 1.15)),
+              const SizedBox(height: 3),
+              Text(
+                  _checkInDone
+                      ? "Today's page is saved. Lovely."
+                      : 'Your day is waiting to be remembered.',
+                  style: poppins(13, w: FontWeight.w600, c: C.ink, h: 1.3)
+                      .copyWith(fontStyle: FontStyle.italic)),
+              if (!_checkInDone && !open) ...[
+                const SizedBox(height: 3),
+                Text('Your personal diary opens at 8:00 PM.',
+                    style: poppins(12, c: C.txm, h: 1.3)),
+              ],
+            ]),
+          ),
+        ]),
+        if (_checkInDone && _todayActivity != null) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            ..._buildCheckInChips(_todayActivity!),
+          ]),
+          const SizedBox(height: 8),
+          _whatsAppShareButton(DateTime.now(), checkedIn: true, checkIn: _todayActivity),
+        ] else ...[
+          const SizedBox(height: 10),
+          Container(height: 1, color: C.yellowBorder.withOpacity(.6)),
+          const SizedBox(height: 10),
+          Row(children: [
+            const Icon(Icons.schedule_rounded, size: 20, color: C.ink),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(open ? "Ready when you are" : 'Come back this evening',
+                  style: poppins(13.5, w: FontWeight.w600, c: C.ink)),
             ),
-          ],
+            GestureDetector(
+              onTap: _openCheckIn,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  gradient: open
+                      ? const LinearGradient(colors: [Color(0xFFFFDD66), C.yellow])
+                      : null,
+                  color: open ? null : const Color(0xFFFFE680),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(open ? "Write today's page →" : 'Opens at 8 PM',
+                    style: poppins(13, w: FontWeight.w900, c: C.ink)),
+              ),
+            ),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  // ── Upcoming Sessions (next activity) ─────────────────────────────────
+  String _hmLabel(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    final parts = raw.split(':');
+    final h = int.tryParse(parts[0]);
+    final m = parts.length > 1 ? int.tryParse(parts[1]) : 0;
+    if (h == null || m == null) return '';
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    return '$h12:${m.toString().padLeft(2, '0')} ${h >= 12 ? 'PM' : 'AM'}';
+  }
+
+  DateTime? _startOf(Map d) {
+    final date = DateTime.tryParse('${d['date']}');
+    if (date == null) return null;
+    final parts = '${d['time'] ?? '00:00:00'}'.split(':');
+    return DateTime(date.year, date.month, date.day, int.tryParse(parts[0]) ?? 0,
+        parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0);
+  }
+
+  Map? _nextSession() {
+    Map? best;
+    DateTime? bestAt;
+    int bestRank = 9;
+    for (final d in _activityDays) {
+      if (d is! Map) continue;
+      final st = d['status']?.toString();
+      if (st != 'today' && st != 'locked') continue;
+      final at = _startOf(d);
+      if (at == null) continue;
+      final rank = st == 'today' ? 0 : 1;
+      if (best == null ||
+          rank < bestRank ||
+          (rank == bestRank && at.isBefore(bestAt!))) {
+        best = d;
+        bestAt = at;
+        bestRank = rank;
+      }
+    }
+    return best;
+  }
+
+  String _startsIn(DateTime at) {
+    final diff = at.difference(DateTime.now());
+    if (diff.isNegative) return 'Starting now';
+    final d = diff.inDays, h = diff.inHours % 24, m = diff.inMinutes % 60;
+    if (d > 0) return 'Starts in ${d}d ${h}h';
+    if (h > 0) return 'Starts in ${h}h ${m}m';
+    return 'Starts in ${m < 1 ? 1 : m}m';
+  }
+
+  Future<void> _joinSession(Map day) async {
+    final activity = (day['activity'] as Map?) ?? {};
+    final meet = CommunityMedia.meetUrl(activity);
+    if (meet.isNotEmpty) {
+      final uri = Uri.tryParse(meet);
+      if (uri != null) {
+        try {
+          if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+        } catch (_) {}
+      }
+    }
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ActivityParticipateScreen(
+          day: Map<String, dynamic>.from(day),
+          svc: ActivityService(),
+        ),
+      ),
+    );
+    _loadAll();
+  }
+
+  Widget _upcomingSessionCard() {
+    final day = _nextSession();
+    if (day == null) return const SizedBox.shrink();
+    final activity = (day['activity'] as Map?) ?? {};
+    final title = activity['title']?.toString() ?? 'Session';
+    final sub = (activity['text_content']?.toString() ?? '').trim();
+    final banner = activity['banner_image']?.toString() ?? '';
+    final live = day['status'] == 'today';
+    final at = _startOf(day);
+    final start = _hmLabel(day['time']?.toString());
+    final end = _hmLabel(day['end_time']?.toString());
+    final range = end.isEmpty ? start : '$start – $end';
+    final pillText = live ? 'Live now' : (at != null ? _startsIn(at) : 'Coming up');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      decoration: BoxDecoration(
+        color: C.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+              color: C.ink.withOpacity(.07), blurRadius: 16, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+                color: C.yellow, borderRadius: BorderRadius.circular(10)),
+            child: const Icon(Icons.event_available_rounded, size: 19, color: C.ink),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text('Upcoming Sessions',
+                style: poppins(16, w: FontWeight.w900, c: C.ink)),
+          ),
+          GestureDetector(
+            onTap: () => _openSpikeTab(3),
+            child: Text('View All →',
+                style: poppins(12.5, w: FontWeight.w800, c: C.ink)),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                width: 92,
+                // Positioned.fill so a big photo cannot stretch the card's height.
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: banner.isNotEmpty
+                        ? Image.network(banner,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => _sessionPlaceholder())
+                        : _sessionPlaceholder(),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFE9EE),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: poppins(15, w: FontWeight.w900, c: C.ink, h: 1.2)),
+                      if (sub.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(sub,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: poppins(11.5, c: C.txm)),
+                      ],
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        const Icon(Icons.schedule_rounded, size: 15, color: C.ink),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(range,
+                              style: poppins(12.5, w: FontWeight.w700, c: C.ink)),
+                        ),
+                      ]),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, runSpacing: 6, children: [
+                        Container(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: live
+                                ? const Color(0xFFD6F5E0)
+                                : const Color(0xFFE3F5EA),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(pillText,
+                              style: poppins(11.5, w: FontWeight.w800,
+                                  c: const Color(0xFF1E7A43))),
+                        ),
+                        GestureDetector(
+                          onTap: live ? () => _joinSession(day) : () => _openSpikeTab(3),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              gradient: live
+                                  ? const LinearGradient(
+                                      colors: [Color(0xFFFFDD66), C.yellow])
+                                  : null,
+                              color: live ? null : C.bg2,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                  color: live ? C.yellowDark : C.bd, width: 1.2),
+                            ),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(
+                                  live
+                                      ? Icons.play_circle_outline_rounded
+                                      : Icons.lock_clock_rounded,
+                                  size: 16,
+                                  color: live ? C.ink : C.txm),
+                              const SizedBox(width: 5),
+                              Text(live ? 'Join Session' : 'Opens at $start',
+                                  style: poppins(12, w: FontWeight.w800,
+                                      c: live ? C.ink : C.txm)),
+                            ]),
+                          ),
+                        ),
+                      ]),
+                    ]),
+              ),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _sessionPlaceholder() => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFD6F5E0), Color(0xFFFFE9B0)],
+          ),
+        ),
+        child: const Center(child: Text('🧘', style: TextStyle(fontSize: 38))),
+      );
+
+  Widget _stepsSection() => Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFFEAF8EE), Color(0xFFD9F2E0)],
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFBFE6CB)),
         ),
         child: Row(children: [
           AnimatedBuilder(
             animation: _stepsPulseCtrl,
             builder: (context, child) {
-              final t = _stepsPulseCtrl.value; // 0 → 1 → 0, looping
+              final t = _stepsPulseCtrl.value;
               return Container(
-                width: 36,
-                height: 36,
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Color.lerp(const Color(0xFF34D399), const Color(0xFF22C55E), t)!,
-                      Color.lerp(const Color(0xFF0EA5A0), const Color(0xFF16A34A), t)!,
-                    ],
+                    colors: [Color(0xFF34D399), Color(0xFF16A34A)],
                   ),
-                  borderRadius: BorderRadius.circular(11),
                   boxShadow: [
                     BoxShadow(
-                      color: C.green.withOpacity(.28 + t * .18),
-                      blurRadius: 10 + t * 4,
-                      spreadRadius: t * .5,
+                      color: C.green.withOpacity(.25 + t * .2),
+                      blurRadius: 10 + t * 5,
                     ),
                   ],
                 ),
@@ -1054,27 +1373,47 @@ class _HomeScreenState extends State<FullHomeScreen>
                 ),
               );
             },
-            child: const Icon(Icons.directions_walk_rounded, color: Colors.white, size: 20),
+            child: const Icon(Icons.directions_walk_rounded, color: Colors.white, size: 30),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('$_todaySteps steps today',
+                Text("Today's Steps",
                     style: poppins(14, w: FontWeight.w800, c: C.ink)),
-                const SizedBox(height: 2),
-                Text('Tracked automatically, all day',
-                    style: poppins(10.5, w: FontWeight.w600, c: C.txl)),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _todaySteps.toString().replaceAllMapped(
+                              RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ','),
+                          style: poppins(32, w: FontWeight.w900, c: C.ink, h: 1.1),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 5),
+                      child: Text('steps today',
+                          style: poppins(12, w: FontWeight.w600, c: C.txm)),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
+          const Text('👟', style: TextStyle(fontSize: 34)),
           GestureDetector(
             onTap: _shareStepsViaWhatsApp,
             child: Container(
+              margin: const EdgeInsets.only(left: 6),
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: const Color(0xFF25D366).withOpacity(.12),
+                color: Colors.white.withOpacity(.75),
                 borderRadius: BorderRadius.circular(11),
               ),
               child: const Icon(Icons.share_rounded, size: 17, color: Color(0xFF128C7E)),
@@ -1160,14 +1499,26 @@ class _HomeScreenState extends State<FullHomeScreen>
   Widget _referCard() => GestureDetector(
         onTap: () => Navigator.of(context).pushNamed(AppRoutes.refer),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
           decoration: BoxDecoration(
             color: C.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: C.yellow, width: 1.5),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: C.yellowBorder),
+            boxShadow: [
+              BoxShadow(
+                  color: C.ink.withOpacity(.07),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6)),
+            ],
           ),
           child: Row(children: [
-            const SeedBadge(size: 46),
+            Container(
+              width: 54,
+              height: 54,
+              decoration: const BoxDecoration(
+                  color: Color(0xFF9B3FE0), shape: BoxShape.circle),
+              child: const Icon(Icons.groups_rounded, color: Colors.white, size: 30),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: ValueListenableBuilder<int>(
@@ -1176,15 +1527,33 @@ class _HomeScreenState extends State<FullHomeScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Refer a Friend',
-                          style: poppins(14.5, w: FontWeight.w800, c: C.ink)),
-                      Text('Earn $per Zha Seeds',
-                          style: poppins(12, w: FontWeight.w600, c: C.txm)),
-                      Text('5,000 seeds = 1 tree planted',
-                          style: poppins(11.5, w: FontWeight.w700, c: C.green)),
+                          style: poppins(16, w: FontWeight.w900, c: C.ink)),
+                      const SizedBox(height: 2),
+                      Text('Invite & earn $per Zha Seeds for every successful referral.',
+                          style: poppins(12, w: FontWeight.w600, c: C.txm, h: 1.3)),
+                      const SizedBox(height: 8),
+                      ValueListenableBuilder<int>(
+                        valueListenable: FeatureFlags.referCount,
+                        builder: (_, n, __) => Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF1BF),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: C.yellowBorder),
+                          ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text(n == 1 ? '1 Referral' : '$n Referrals',
+                                style: poppins(12.5, w: FontWeight.w800, c: C.ink)),
+                            const Icon(Icons.chevron_right_rounded,
+                                size: 18, color: C.ink),
+                          ]),
+                        ),
+                      ),
                     ]),
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: C.ink),
+            const Text('🎁', style: TextStyle(fontSize: 44)),
           ]),
         ),
       );
@@ -1244,20 +1613,6 @@ class _HomeScreenState extends State<FullHomeScreen>
   // (_todayPollCount > 0 || _todayActivityCount > 0) check at the
   // call site) so it never sits there empty.
   Widget _todayAtGlanceStrip() => Row(children: [
-        if (_todayActivityCount > 0)
-          Expanded(
-            child: _glancePill(
-              Icons.event_available_rounded,
-              _todayActivityCount == 1
-                  ? '1 Activity today'
-                  : '$_todayActivityCount Activities today',
-              C.yellowLight,
-              C.yellowDeep,
-              () => _openSpikeTab(3), // Activities sub-tab
-            ),
-          ),
-        if (_todayActivityCount > 0 && _todayPollCount > 0)
-          const SizedBox(width: 10),
         if (_todayPollCount > 0)
           Expanded(
             child: _glancePill(
