@@ -602,7 +602,9 @@ class _HomeScreenState extends State<FullHomeScreen>
                       left: 12,
                       bottom: 14,
                       right: 90,
-                      child: Container(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
                           padding:
                               const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                           decoration: BoxDecoration(
@@ -633,7 +635,7 @@ class _HomeScreenState extends State<FullHomeScreen>
                               ),
                             ],
                           ),
-                        ),
+                        )),
                       ),
                     // Zha Seeds — members who have paid see their seeds
                     // right before the bell; tap opens Refer & Grow.

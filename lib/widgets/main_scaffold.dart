@@ -232,9 +232,9 @@ class _MainScaffoldState extends State<MainScaffold>
 
   Widget _buildNavIcon(int i, bool sel, bool isSpike) {
     return AnimatedScale(
-      scale: isSpike && sel ? 1.08 : 1,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutBack,
+      scale: sel ? (isSpike ? 1.12 : 1.15) : 1,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.elasticOut,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         width: isSpike ? 48 : 42,

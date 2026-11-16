@@ -18,7 +18,7 @@ class CommunityScreen extends StatefulWidget {
 
 class _CommunityScreenState extends State<CommunityScreen> {
   final _svc = CommunityService();
-  int _tab = 1;
+  int _tab = 3; // Activities opens first
   final _tabs = ['Updates', 'Polls', 'Activities'];
   final _types = ['all', 'feed', 'polls', 'activities'];
   List _items = [];
@@ -35,7 +35,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   @override
   void initState() {
     super.initState();
-    _tab = widget.initialTab <= 0 ? 1 : widget.initialTab.clamp(1, 3);
+    _tab = widget.initialTab <= 0 ? 3 : widget.initialTab.clamp(1, 3);
     _load();
     _checkForNewItems();
     _loadTabHintState();
@@ -427,7 +427,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                               color: Colors.black.withOpacity(0.1), width: 2))),
                   child: Row(
                       children: List.generate(3, (visualIdx) {
-                    final i = visualIdx + 1; // real scheme: 1=Feed, 2=Polls, 3=Activities
+                    final i = 3 - visualIdx; // shown as Activities, Polls, Updates (real scheme: 1=Feed, 2=Polls, 3=Activities)
                     final sel = _tab == i;
                     return Expanded(
                         child: GestureDetector(
@@ -511,13 +511,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('📰 Updates — wellness tips & news',
+                        Text('📅 Activities — daily challenges to join',
                             style: poppins(11.5, w: FontWeight.w700, c: C.ink)),
                         const SizedBox(height: 3),
                         Text('🗳️ Polls — share your opinion',
                             style: poppins(11.5, w: FontWeight.w700, c: C.ink)),
                         const SizedBox(height: 3),
-                        Text('📅 Activities — daily challenges to join',
+                        Text('📰 Updates — wellness tips & news',
                             style: poppins(11.5, w: FontWeight.w700, c: C.ink)),
                       ]),
                     ),
