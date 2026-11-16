@@ -106,7 +106,7 @@ class _ReferShareScreenState extends State<ReferShareScreen> {
                 color: const Color(0xFFFFE680),
                 borderRadius: BorderRadius.circular(6)),
             child: Text(code,
-                style: poppins(13.5, w: FontWeight.w900, c: C.ink, h: 1.4)),
+                style: poppins(13.5, w: FontWeight.w800, c: C.ink, h: 1.4)),
           ),
         ));
       }
@@ -117,30 +117,23 @@ class _ReferShareScreenState extends State<ReferShareScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8D6),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: C.ink,
-        title: Text('Share Invite Link',
-            style: poppins(17, w: FontWeight.w800, c: C.ink)),
-        centerTitle: true,
-      ),
-      body: ReferBackground(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 34, 18, 30),
+      backgroundColor: C.bg,
+      body: Column(children: [
+        const ReferHeader(
+            title: 'Share Invite Link', subtitle: 'Invite friends and plant trees'),
+        Expanded(
+          child: ReferBackground(
+            child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
           children: [
             // Link box, with the seedling-in-hands illustration
             Stack(clipBehavior: Clip.none, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFF3B8), Color(0xFFFFE680)],
-                  ),
-                  borderRadius: BorderRadius.circular(22),
+                  color: C.yellowMid,
+                  border: Border.all(color: C.yellowBorder),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Your Invitation Link',
@@ -179,23 +172,18 @@ class _ReferShareScreenState extends State<ReferShareScreen> {
                           border: Border.all(color: C.yellowDark, width: 1.4),
                         ),
                         child: Text(widget.code,
-                            style: poppins(18, w: FontWeight.w900, c: C.ink)
+                            style: poppins(18, w: FontWeight.w800, c: C.ink)
                                 .copyWith(letterSpacing: 2)),
                       ),
                     ),
                   ]),
                 ]),
               ),
-              Positioned(
-                right: 4,
-                top: -34,
-                child: referImg('ref_hands.png', height: 84),
-              ),
             ]),
             const SizedBox(height: 22),
 
             Text('Share with Friends',
-                style: poppins(17, w: FontWeight.w900, c: C.ink)),
+                style: poppins(17, w: FontWeight.w800, c: C.ink)),
             const SizedBox(height: 12),
             Row(children: [
               _opt(Icons.chat_rounded, const Color(0xFF1FA855), 'WhatsApp', _whatsApp),
@@ -212,20 +200,21 @@ class _ReferShareScreenState extends State<ReferShareScreen> {
               decoration: BoxDecoration(
                 color: C.white,
                 borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: C.bd),
                 boxShadow: const [
-                  BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 5)),
+                  BoxShadow(color: Color(0x0F000000), blurRadius: 12, offset: Offset(0, 4)),
                 ],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Suggested Message',
-                    style: poppins(16, w: FontWeight.w900, c: C.ink)),
+                    style: poppins(16, w: FontWeight.w800, c: C.ink)),
                 const SizedBox(height: 10),
                 Stack(children: [
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(14, 12, 34, 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFFAE8),
+                      color: C.yellowLight,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: C.yellowBorder.withOpacity(.6)),
                     ),
@@ -262,7 +251,9 @@ class _ReferShareScreenState extends State<ReferShareScreen> {
             ),
           ],
         ),
-      ),
+          ),
+        ),
+      ]),
     );
   }
 

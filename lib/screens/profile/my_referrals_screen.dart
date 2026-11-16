@@ -46,17 +46,11 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8D6),
-      extendBodyBehindAppBar: false,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: C.ink,
-        title: Text('My Referrals',
-            style: poppins(17, w: FontWeight.w800, c: C.ink)),
-        centerTitle: true,
-      ),
-      body: ReferBackground(
+      backgroundColor: C.bg,
+      body: Column(children: [
+        const ReferHeader(title: 'My Referrals', subtitle: 'Friends you invited and seeds earned'),
+        Expanded(
+          child: ReferBackground(
         child: _loading
           ? const Center(child: CircularProgressIndicator(color: C.yellowDark))
           : _data == null
@@ -68,7 +62,9 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                       },
                       child: const Text('Could not load. Tap to retry.')))
               : RefreshIndicator(color: C.yellowDark, onRefresh: _load, child: _content()),
-      ),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -142,7 +138,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                 const SizedBox(height: 10),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text('$into',
-                      style: poppins(30, w: FontWeight.w900, c: const Color(0xFF1E7A43), h: 1)),
+                      style: poppins(30, w: FontWeight.w800, c: const Color(0xFF1E7A43), h: 1)),
                   Text(' / 5,000 Seeds',
                       style: poppins(16, w: FontWeight.w800, c: C.ink, h: 1.3)),
                 ]),
@@ -182,7 +178,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                 Text('My Green Impact',
                     style: poppins(14, w: FontWeight.w800, c: C.ink)),
                 Text('$trees ${trees == 1 ? 'Tree' : 'Trees'} Planted',
-                    style: poppins(22, w: FontWeight.w900, c: const Color(0xFF1E7A43), h: 1.2)),
+                    style: poppins(22, w: FontWeight.w800, c: const Color(0xFF1E7A43), h: 1.2)),
                 Text(
                     "With your referrals, you're helping create a greener & healthier world.",
                     style: poppins(12.5, w: FontWeight.w500, c: C.ink, h: 1.4)),
@@ -232,7 +228,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                 const Icon(Icons.share_rounded, color: C.ink, size: 24),
                 const SizedBox(width: 10),
                 Text('Invite More Friends',
-                    style: poppins(18, w: FontWeight.w900, c: C.ink)),
+                    style: poppins(18, w: FontWeight.w800, c: C.ink)),
                 const SizedBox(width: 10),
                 const Icon(Icons.arrow_forward_rounded, color: C.ink, size: 24),
               ]),
@@ -264,7 +260,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
           child: Column(children: [
             SizedBox(height: 30, child: Center(child: icon)),
             const SizedBox(height: 4),
-            Text(n, style: poppins(18, w: FontWeight.w900, c: C.ink)),
+            Text(n, style: poppins(18, w: FontWeight.w800, c: C.ink)),
             Text(label,
                 textAlign: TextAlign.center,
                 style: poppins(10.5, w: FontWeight.w600, c: C.txm, h: 1.2)),

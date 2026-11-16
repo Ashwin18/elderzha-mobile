@@ -73,34 +73,30 @@ class _ReferScreenState extends State<ReferScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8D6),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: C.ink,
-        centerTitle: true,
-        title: Image.asset('assets/images/logo.png',
-            height: 34,
-            errorBuilder: (_, __, ___) => Text('ElderZha',
-                style: poppins(20, w: FontWeight.w800, c: C.ink))),
-      ),
-      body: ReferBackground(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator(color: C.yellowDark))
-            : _failed
-                ? Center(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text('Could not load. Check your internet.',
-                          style: poppins(13, c: C.txm)),
-                      TextButton(onPressed: _load, child: const Text('Retry')),
-                    ]),
-                  )
-                : RefreshIndicator(
-                    color: C.yellowDark,
-                    onRefresh: _load,
-                    child: _data!['eligible'] == true ? _body() : _locked(),
-                  ),
-      ),
+      backgroundColor: C.bg,
+      body: Column(children: [
+        const ReferHeader(
+            title: 'Refer & Grow', subtitle: 'Plant trees with every friend you bring'),
+        Expanded(
+          child: ReferBackground(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator(color: C.yellowDark))
+                : _failed
+                    ? Center(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text('Could not load. Check your internet.',
+                              style: poppins(13, c: C.txm)),
+                          TextButton(onPressed: _load, child: const Text('Retry')),
+                        ]),
+                      )
+                    : RefreshIndicator(
+                        color: C.yellowDark,
+                        onRefresh: _load,
+                        child: _data!['eligible'] == true ? _body() : _locked(),
+                      ),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -112,7 +108,7 @@ class _ReferScreenState extends State<ReferScreen> {
           const SizedBox(height: 16),
           Text('Refer & Grow unlocks soon',
               textAlign: TextAlign.center,
-              style: poppins(22, w: FontWeight.w900, c: C.ink)),
+              style: poppins(22, w: FontWeight.w800, c: C.ink)),
           const SizedBox(height: 10),
           Text(
             'Once your first payment is done, you can invite your friends and family to ElderZha and earn Zha Seeds from here.',
@@ -128,10 +124,10 @@ class _ReferScreenState extends State<ReferScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: C.yellow, width: 1.6),
+            border: Border.all(color: C.bd),
             boxShadow: const [
               BoxShadow(
-                  color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 5)),
+                  color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4)),
             ],
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -139,7 +135,7 @@ class _ReferScreenState extends State<ReferScreen> {
             const SizedBox(height: 6),
             Text(big,
                 textAlign: TextAlign.center,
-                style: poppins(19, w: FontWeight.w900, c: C.ink, h: 1.1)),
+                style: poppins(19, w: FontWeight.w800, c: C.ink, h: 1.1)),
             Text(small,
                 textAlign: TextAlign.center,
                 style: poppins(12, w: FontWeight.w700, c: C.ink, h: 1.2)),
@@ -153,54 +149,32 @@ class _ReferScreenState extends State<ReferScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 30),
       children: [
-        // Headline
+        // Intro text + hero photo (a rounded card, like the rest of the app)
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 2, 22, 0),
-          child: Column(children: [
-            Stack(alignment: Alignment.center, children: [
-              Container(
-                height: 22,
-                margin: const EdgeInsets.only(top: 22, left: 24, right: 24),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFE680),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              Text('Refer & Grow',
-                  style: poppins(36, w: FontWeight.w900, c: C.ink, h: 1.1)
-                      .copyWith(fontStyle: FontStyle.italic, letterSpacing: -.8)),
-            ]),
-            const SizedBox(height: 8),
-            Text(
-              'Bring more friends to ElderZha and create a healthier, happier and greener community!',
-              textAlign: TextAlign.center,
-              style: poppins(15.5, w: FontWeight.w600, c: C.ink, h: 1.4),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        // Hero photo, melting into the page at the top and bottom
-        ShaderMask(
-          shaderCallback: (r) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
-            stops: [0, .12, .8, 1],
-          ).createShader(r),
-          blendMode: BlendMode.dstIn,
-          child: SizedBox(
-            height: 250,
-            width: double.infinity,
-            child: Image.asset('assets/images/ref_hero.jpg',
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                errorBuilder: (_, __, ___) => const SizedBox()),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+          child: Text(
+            'Bring more friends to ElderZha and create a healthier, happier and greener community!',
+            style: poppins(14.5, w: FontWeight.w600, c: C.ink, h: 1.45),
           ),
         ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: SizedBox(
+              height: 210,
+              width: double.infinity,
+              child: Image.asset('assets/images/ref_hero.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  errorBuilder: (_, __, ___) => const SizedBox()),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
         // Three benefit cards, tucked up over the photo's foot
-        Transform.translate(
-          offset: const Offset(0, -34),
-          child: Padding(
+        Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -214,12 +188,9 @@ class _ReferScreenState extends State<ReferScreen> {
               ]),
             ),
           ),
-        ),
         // Tagline + sprout
-        Transform.translate(
-          offset: const Offset(0, -18),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 26),
+        Padding(
+            padding: const EdgeInsets.fromLTRB(26, 10, 26, 6),
             child: Row(children: [
               referImg('ref_sprout_soil.png', height: 62),
               const Spacer(),
@@ -228,7 +199,6 @@ class _ReferScreenState extends State<ReferScreen> {
                   style: poppins(16, w: FontWeight.w800, c: C.ink, h: 1.3)),
             ]),
           ),
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
           child: Column(children: [
@@ -242,7 +212,7 @@ class _ReferScreenState extends State<ReferScreen> {
                 decoration: BoxDecoration(
                   color: C.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: C.yellowBorder),
+                  border: Border.all(color: C.bd),
                 ),
                 child: Row(children: [
                   const SeedBadge(size: 40),
@@ -286,7 +256,7 @@ class _ReferScreenState extends State<ReferScreen> {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(icon, color: C.ink, size: 24),
               const SizedBox(width: 10),
-              Text(label, style: poppins(18, w: FontWeight.w900, c: C.ink)),
+              Text(label, style: poppins(18, w: FontWeight.w800, c: C.ink)),
               const SizedBox(width: 10),
               const Icon(Icons.arrow_forward_rounded, color: C.ink, size: 24),
             ]),

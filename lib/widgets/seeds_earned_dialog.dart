@@ -7,22 +7,55 @@ import '../theme/app_theme.dart';
 /// Zha Seeds needed for one tree.
 const int kSeedsPerTree = 5000;
 
-/// Soft yellow page background used by all the Refer & Earn screens.
+/// Plain app background used by all the Refer & Earn screens.
 class ReferBackground extends StatelessWidget {
   const ReferBackground({super.key, required this.child});
   final Widget child;
 
   @override
+  Widget build(BuildContext context) => Container(color: C.bg, child: child);
+}
+
+/// Yellow header band with a back button: the same look as Settings, so the
+/// Refer & Earn screens feel like the rest of the app.
+class ReferHeader extends StatelessWidget {
+  const ReferHeader({super.key, required this.title, this.subtitle});
+  final String title;
+  final String? subtitle;
+
+  @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFEE9A), Color(0xFFFFF8D6), Color(0xFFFFFCEF)],
-            stops: [0, .45, 1],
+        width: double.infinity,
+        color: C.yellow,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+            child: Row(children: [
+              GestureDetector(
+                onTap: () => Navigator.maybePop(context),
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.5),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.arrow_back_ios_new_rounded,
+                      color: C.ink, size: 18),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: poppins(22, w: FontWeight.w800, c: C.ink, h: 1.15)),
+                  if (subtitle != null)
+                    Text(subtitle!, style: poppins(12.5, c: C.txm, h: 1.3)),
+                ]),
+              ),
+            ]),
           ),
         ),
-        child: child,
       );
 }
 
@@ -101,7 +134,7 @@ Future<void> showSeedsEarnedDialog(BuildContext context, int seeds,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text('🎉  Hooray!',
-                  style: poppins(22, w: FontWeight.w900, c: Colors.white)),
+                  style: poppins(22, w: FontWeight.w800, c: Colors.white)),
             ),
           ),
           const SizedBox(height: 6),
@@ -217,11 +250,11 @@ Future<void> maybeShowTreeGrown(BuildContext context, int seedsTotal,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text('🎉  Tree Grown!',
-                    style: poppins(24, w: FontWeight.w900, c: Colors.white)),
+                    style: poppins(24, w: FontWeight.w800, c: Colors.white)),
               ),
             ),
             Text('Congratulations!',
-                style: poppins(24, w: FontWeight.w900, c: C.ink)),
+                style: poppins(24, w: FontWeight.w800, c: C.ink)),
             const SizedBox(height: 6),
             Text(
               "You've collected ${_commas(used)} Zha Seeds and planted $newTrees ${newTrees == 1 ? 'tree' : 'trees'} through your referrals.",
@@ -242,7 +275,7 @@ Future<void> maybeShowTreeGrown(BuildContext context, int seedsTotal,
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_commas(used),
-                        style: poppins(18, w: FontWeight.w900, c: C.ink, h: 1.1)),
+                        style: poppins(18, w: FontWeight.w800, c: C.ink, h: 1.1)),
                     Text('Seeds Used', style: poppins(12, c: C.txm)),
                   ]),
                 ),
@@ -252,7 +285,7 @@ Future<void> maybeShowTreeGrown(BuildContext context, int seedsTotal,
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('$newTrees',
-                      style: poppins(18, w: FontWeight.w900, c: C.ink, h: 1.1)),
+                      style: poppins(18, w: FontWeight.w800, c: C.ink, h: 1.1)),
                   Text(newTrees == 1 ? 'Tree Planted' : 'Trees Planted',
                       style: poppins(12, c: C.txm)),
                 ]),
@@ -274,7 +307,7 @@ Future<void> maybeShowTreeGrown(BuildContext context, int seedsTotal,
                 ),
                 child: FittedBox(
                   child: Text('Keep Referring & Plant More Trees  →',
-                      style: poppins(15, w: FontWeight.w900, c: C.ink)),
+                      style: poppins(15, w: FontWeight.w800, c: C.ink)),
                 ),
               ),
             ),

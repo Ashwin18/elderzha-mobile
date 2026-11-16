@@ -36,14 +36,23 @@ class ChallengeBanner extends StatelessWidget {
 
         return GestureDetector(
           onTap: () async {
-            if (unlocked) {
+            if (unlocked && !done) {
+              // Day 100 is here: open the final check-in.
               await Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const ChallengeScreen(day100: true)));
-            } else {
+              ChallengeState.load();
+            } else if (done) {
               await Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const ChallengeReportScreen()));
+              ChallengeState.load();
+            } else {
+              // Not Day 100 yet: nothing to fill in today.
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(unlockDate != null
+                    ? 'Your Day 100 check-in opens on ${fmtDay(unlockDate)}.'
+                    : 'Your Day 100 check-in opens 100 days after Day 1.'),
+              ));
             }
-            ChallengeState.load();
           },
           child: Container(
             margin: const EdgeInsets.only(bottom: 10),
